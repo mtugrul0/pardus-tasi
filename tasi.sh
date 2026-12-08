@@ -10,6 +10,13 @@
 ARAC_ADI="Pardus Taşı"
 SURUM="v0.1"
 
+# Scriptlerin diskteki gerçek klasörü. Cron betiği başka bir klasörden
+# çalıştırdığında da lib/ dosyalarının bulunabilmesi için gerekli.
+SCRIPT_DIZINI="$(dirname "$(readlink -f "$0")")"
+
+# shellcheck source=lib/ortak.sh
+source "$SCRIPT_DIZINI/lib/ortak.sh"
+
 # Kullanım bilgisini ekrana basar
 usage()
 {
@@ -38,6 +45,8 @@ EOF
 
 main()
 {
+    log_message "BILGI" "Program başlatıldı: $*"
+
     case "$1" in
         -h | --yardim|"")
             usage
@@ -50,9 +59,7 @@ main()
             ;;
 
         *)
-        echo "Hata: bilinmeyen seçenek '$1'" >&2
-        echo "Kullanım için: ./tasi.sh --yardim" >&2
-        exit 1
+        error_exit "Bilinmeyen Seçenek '$1' (Kullanım için: ./tasi.sh --yardim)"
             ;;
     esac
 }
