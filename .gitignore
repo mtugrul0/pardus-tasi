@@ -1,0 +1,6 @@
+# Editör
+.vscode/
+
+# Test sırasında oluşacak yedek arşivleri ve loglar
+*.tar.gz
+*.log
