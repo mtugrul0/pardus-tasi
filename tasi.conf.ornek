@@ -1,0 +1,17 @@
+# Pardus Taşı ayar dosyası
+# Bu dosyayı ~/.config/pardus-tasi/tasi.conf olarak kopyalayıp düzenleyin.
+
+# Yedeklerin kaydedileceği klasör
+YEDEK_DIZINI="$HOME/Yedekler/pardus-tasi"
+
+# Kaç yedek tutulsun? Daha eskileri --temizle ile silinir.
+TUTULACAK_YEDEK=5
+
+# Log dosyasının yeri
+LOG_DOSYASI="$HOME/.local/share/pardus-tasi/tasi.log"
+
+# SSH anahtarları yedeğe eklensin mi? (evet / hayir)
+SSH_DAHIL=hayir
+
+# Yedeklenecek dotfile'lar (ev dizinine göre). Bu bir Bash dizisi.
+DOTFILES=(.bashrc .profile .gitconfig .config/gtk-3.0)

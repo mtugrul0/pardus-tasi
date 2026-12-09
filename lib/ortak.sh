@@ -5,8 +5,6 @@
 # Tek başına çalıştırılmaz tasi.sh tarafından "source" ile yüklenir.
 # ============================================================
 
-LOG_DOSYASI="${LOG_DOSYASI:-$HOME/.local/share/pardus-tasi/tasi.log}"
-
 # Log dosyasına tarihli bir satır ekler.
 # $1: seviye (BILGI, UYARI, HATA)
 # $2: mesaj
@@ -32,4 +30,33 @@ error_exit()
     echo "Hata: $mesaj" >&2
     log_message "HATA" "$mesaj"
     exit "$kod"
+}
+
+# Ayar dosyasının yeri, ortam değişkeniyle değiştirilebilir
+AYAR_DOSYASI="${AYAR_DOSYASI:-$HOME/.config/pardus-tasi/tasi.conf}"
+
+# Ayar dosyasını okur, eksik ayarlara varsayılan değer verir.
+load_config()
+{
+    # 1) Ayar dosyası varsa oku
+    if [ -f "$AYAR_DOSYASI" ]; then
+        # shellcheck source=/dev/null
+        source "$AYAR_DOSYASI"
+    fi
+
+    # 2) Dosyada olmayan ayarlara varsayılan değer ver
+    YEDEK_DIZINI="${YEDEK_DIZINI:-$HOME/Yedekler/pardus-tasi}"
+    TUTULACAK_YEDEK="${TUTULACAK_YEDEK:-5}"
+    LOG_DOSYASI="${LOG_DOSYASI:-$HOME/.local/share/pardus-tasi/tasi.log}"
+    SSH_DAHIL="${SSH_DAHIL:-hayir}"
+
+    # Dizi boşsa varsayılan liste
+    if [ ${#DOTFILES[@]} -eq 0 ]; then
+        DOTFILES=(.bashrc .profile .gitconfig)
+    fi
+
+    # 3) Değerleri kontrol et
+    if ! [[ "$TUTULACAK_YEDEK" =~ ^[0-9]+$ ]]; then
+        error_exit "Ayar hatası: TUTULACAK_YEDEK bir sayı olmalı (şu an: '$TUTULACAK_YEDEK')"
+    fi
 }

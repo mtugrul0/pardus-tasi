@@ -16,6 +16,7 @@ SCRIPT_DIZINI="$(dirname "$(readlink -f "$0")")"
 
 # shellcheck source=lib/ortak.sh
 source "$SCRIPT_DIZINI/lib/ortak.sh"
+load_config
 
 # Kullanım bilgisini ekrana basar
 usage()
