@@ -60,3 +60,22 @@ load_config()
         error_exit "Ayar hatası: TUTULACAK_YEDEK bir sayı olmalı (şu an: '$TUTULACAK_YEDEK')"
     fi
 }
+
+# Verilen programların sistemde kurulu olup olmadığını kontrol eder.
+# Eksik olan varsa hepsini listeleyip programı sonlandırır.
+# $@: kontrol edilecek program adları
+check_dependencies()
+{
+    local eksikler=()
+    local program
+
+    for program in "$@"; do
+        if ! command -v "$program" > /dev/null 2>&1; then
+            eksikler+=("$program")
+        fi
+    done
+
+    if [ ${#eksikler[@]} -gt 0 ]; then
+        error_exit "Eksik program(lar): ${eksikler[*]} - Kurmak için: sudo apt install ${eksikler[*]}"
+    fi
+}

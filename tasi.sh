@@ -50,12 +50,12 @@ main()
 
     case "$1" in
         -h | --yardim|"")
-            usage
+        usage
             ;;
 
         --gui|--tui|--yedekle|--listele|--icerik|--uyumluluk| \
         --geri-yukle|--temizle|--rapor|--cron-ekle|--cron-kaldir)
-
+        check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
             ;;
 
