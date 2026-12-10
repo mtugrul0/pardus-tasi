@@ -16,6 +16,9 @@ SCRIPT_DIZINI="$(dirname "$(readlink -f "$0")")"
 
 # shellcheck source=lib/ortak.sh
 source "$SCRIPT_DIZINI/lib/ortak.sh"
+# shellcheck source=lib/dagitim.sh
+source "$SCRIPT_DIZINI/lib/dagitim.sh"
+
 load_config
 
 # Kullanım bilgisini ekrana basar
@@ -39,6 +42,7 @@ usage()
         --rapor               Yedek ve disk raporu üretir
         --cron-ekle "ZAMAN"   Otomatik yedeklemeyi zamanlar
         --cron-kaldir         Otomatik yedeklemeyi kaldırır
+        --bilgi               Dağıtım ve paket yöneticisi bilgisini gösterir
 
         -h, --yardim          Bu yardım metnini gösterir
 EOF
@@ -52,6 +56,12 @@ main()
         -h | --yardim|"")
         usage
             ;;
+
+        --bilgi)
+        detect_distro
+        echo "Dağıtım         : $DAGITIM_ADI"
+        echo "Paket yöneticisi: $PAKET_YONETICISI"
+           ;;
 
         --gui|--tui|--yedekle|--listele|--icerik|--uyumluluk| \
         --geri-yukle|--temizle|--rapor|--cron-ekle|--cron-kaldir)
