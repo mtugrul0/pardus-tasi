@@ -18,6 +18,8 @@ SCRIPT_DIZINI="$(dirname "$(readlink -f "$0")")"
 source "$SCRIPT_DIZINI/lib/ortak.sh"
 # shellcheck source=lib/dagitim.sh
 source "$SCRIPT_DIZINI/lib/dagitim.sh"
+# shellcheck source=lib/yedek.sh
+source "$SCRIPT_DIZINI/lib/yedek.sh"
 
 load_config
 
