@@ -79,3 +79,29 @@ export_system_settings()
         log_message "BILGI" "$depo_sayisi apt depo dosyası kaydedildi"
     fi
 }
+
+# Yedeği alan sistemin bilgilerini bilgi.txt dosyasına yazar.
+# Biçim /etc/os-release ile aynıdır (ANAHTAR="değer"), böylece aynı yöntemle okunabilir.
+# detect_distro'dan sonra çağrılmalı.
+# $1: yedeğin hazırlandığı klasör
+write_backup_info()
+{
+    local hedef="$1"
+
+    if ! cat << EOF > "$hedef/bilgi.txt"
+# Pardus Taşı yedek bilgisi
+ARAC_SURUMU="${SURUM:-bilinmiyor}"
+OLUSTURMA_TARIHI="$(date '+%Y-%m-%d %H:%M:%S')"
+MAKINE="$(hostname)"
+KULLANICI="$USER"
+DAGITIM_ID="$DAGITIM_ID"
+DAGITIM_ADI="$DAGITIM_ADI"
+PAKET_YONETICISI="$PAKET_YONETICISI"
+MASAUSTU="${XDG_CURRENT_DESKTOP:-bilinmiyor}"
+EOF
+    then
+        error_exit "bilgi.txt yazılamadı: $hedef"
+    fi
+
+    log_message "BILGI" "Yedek bilgi dosyası yazıldı: $hedef/bilgi.txt"
+}
