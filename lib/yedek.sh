@@ -37,3 +37,45 @@ copy_dotfiles()
 
     log_message "BILGI" "$kopyalanan dotfile kopyalandı: $hedef"
 }
+
+# Masaüstü ayarlarını (dconf), crontab'ı ve apt depolarını verilen klasöre yazar.
+# detect_distro'dan sonra çağrılmalı (PAKET_YONETICISI gerekli).
+# $1: yedeğin hazırlandığı klasör
+export_system_settings()
+{
+    local hedef="$1"
+    local depo
+    local depo_sayisi=0
+
+    # 1) Masaüstü ayarları
+    if command -v dconf > /dev/null 2>&1; then
+        mkdir -p "$hedef/masaustu"
+        if dconf dump / > "$hedef/masaustu/dconf.ini" 2>> "$LOG_DOSYASI"; then
+            log_message "BILGI" "Masaüstü ayarları (dconf) kaydedildi"
+        else
+            log_message "UYARI" "dconf ayarları okunamadı"
+        fi
+    else
+        log_message "UYARI" "dconf kurulu değil, masaüstü ayarları atlandı"
+    fi
+
+    # 2) Kullanıcının zamanlanmış görevleri
+    if crontab -l > "$hedef/crontab.txt" 2> /dev/null; then
+        log_message "BILGI" "crontab kaydedildi"
+    else
+        rm -f "$hedef/crontab.txt"
+        log_message "BILGI" "Kullanıcının crontab'ı yok, atlandı"
+    fi
+
+    # 3) apt depoları (sadece apt kullanan dağıtımlarda)
+    if [ "$PAKET_YONETICISI" = "apt" ]; then
+        mkdir -p "$hedef/paketler/kaynaklar"
+        for depo in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            [ -f "$depo" ] || continue
+            if cp "$depo" "$hedef/paketler/kaynaklar/" 2>> "$LOG_DOSYASI"; then
+                depo_sayisi=$((depo_sayisi + 1))
+            fi
+        done
+        log_message "BILGI" "$depo_sayisi apt depo dosyası kaydedildi"
+    fi
+}
