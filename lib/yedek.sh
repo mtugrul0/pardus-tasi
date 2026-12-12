@@ -138,6 +138,7 @@ create_backup()
 
     log_message "BILGI" "Yedek alındı: $arsiv"
     echo "Yedek alındı: $arsiv ($(du -h "$arsiv" | cut -f1))"
+    clean_old_backups
 }
 
 # Yedek klasöründeki arşivlerin adlarını en yeniden eskiye doğru yazar.
@@ -208,4 +209,25 @@ show_backup()
     echo
     echo "İçindeki dosyalar:"
     tar -tzf "$ARSIV" | grep -v '/$' | sed 's|^\./|  |'
+}
+
+# Bu makineye ait eski yedekleri siler, en yeni TUTULACAK_YEDEK tanesini bırakır.
+clean_old_backups()
+{
+    local yedekler=()
+    local yedek
+    local silinen=0
+
+    mapfile -t yedekler < <(get_backups | grep -F "_$(hostname)_")
+
+    for yedek in "${yedekler[@]:$TUTULACAK_YEDEK}"; do
+        if rm -f "$YEDEK_DIZINI/$yedek" 2>> "$LOG_DOSYASI"; then
+            silinen=$((silinen + 1))
+            log_message "BILGI" "Eski yedek silindi: $yedek"
+        else
+            log_message "UYARI" "Eski yedek silinemedi: $yedek"
+        fi
+    done
+
+    echo "$silinen eski yedek silindi (en yeni $TUTULACAK_YEDEK yedek tutuluyor)"
 }

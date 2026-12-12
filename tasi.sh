@@ -77,8 +77,12 @@ main()
         show_backup "$2"
             ;;
 
+        --temizle)
+        clean_old_backups
+            ;;
+
         --gui|--tui|--uyumluluk| \
-        --geri-yukle|--temizle|--rapor|--cron-ekle|--cron-kaldir)
+        --geri-yukle|--rapor|--cron-ekle|--cron-kaldir)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
             ;;

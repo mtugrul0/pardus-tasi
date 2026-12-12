@@ -56,8 +56,8 @@ load_config()
     fi
 
     # 3) Değerleri kontrol et
-    if ! [[ "$TUTULACAK_YEDEK" =~ ^[0-9]+$ ]]; then
-        error_exit "Ayar hatası: TUTULACAK_YEDEK bir sayı olmalı (şu an: '$TUTULACAK_YEDEK')"
+    if ! [[ "$TUTULACAK_YEDEK" =~ ^[1-9][0-9]*$ ]]; then
+        error_exit "Ayar hatası: TUTULACAK_YEDEK 1 veya daha büyük bir sayı olmalı (şu an: '$TUTULACAK_YEDEK')"
     fi
 }
 
