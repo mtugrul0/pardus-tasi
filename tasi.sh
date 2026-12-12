@@ -20,6 +20,8 @@ source "$SCRIPT_DIZINI/lib/ortak.sh"
 source "$SCRIPT_DIZINI/lib/dagitim.sh"
 # shellcheck source=lib/yedek.sh
 source "$SCRIPT_DIZINI/lib/yedek.sh"
+# shellcheck source=lib/geri_yukle.sh
+source "$SCRIPT_DIZINI/lib/geri_yukle.sh"
 
 load_config
 
@@ -81,8 +83,12 @@ main()
         clean_old_backups
             ;;
 
+        --geri-yukle)
+        restore_backup "$2"
+            ;;
+
         --gui|--tui|--uyumluluk| \
-        --geri-yukle|--rapor|--cron-ekle|--cron-kaldir)
+        --rapor|--cron-ekle|--cron-kaldir)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
             ;;
