@@ -63,9 +63,13 @@ main()
         detect_distro
         echo "Dağıtım         : $DAGITIM_ADI"
         echo "Paket yöneticisi: $PAKET_YONETICISI"
-           ;;
+            ;;
 
-        --gui|--tui|--yedekle|--listele|--icerik|--uyumluluk| \
+        --yedekle)
+        create_backup
+            ;;
+
+        --gui|--tui|--listele|--icerik|--uyumluluk| \
         --geri-yukle|--temizle|--rapor|--cron-ekle|--cron-kaldir)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."

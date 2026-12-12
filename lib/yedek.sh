@@ -105,3 +105,37 @@ EOF
 
     log_message "BILGI" "Yedek bilgi dosyası yazıldı: $hedef/bilgi.txt"
 }
+
+# Geçici çalışma klasörü (create_backup doldurur)
+GECICI_DIZIN=""
+
+# Bütün yedek parçalarını toplayıp tarihli bir tar.gz arşivi oluşturur.
+create_backup()
+{
+    local arsiv
+
+    check_dependencies tar gzip
+    detect_distro
+
+    GECICI_DIZIN="$(mktemp -d)" || error_exit "Geçici klasör oluşturulamadı"
+    trap 'rm -rf "$GECICI_DIZIN"' EXIT
+
+    mkdir -p "$GECICI_DIZIN/paketler"
+    write_backup_info "$GECICI_DIZIN"
+    export_package_list "$GECICI_DIZIN/paketler/sistem.txt"
+    export_app_lists "$GECICI_DIZIN/paketler"
+    export_system_settings "$GECICI_DIZIN"
+    copy_dotfiles "$GECICI_DIZIN"
+
+    mkdir -p "$YEDEK_DIZINI" 2>> "$LOG_DOSYASI" || error_exit "Yedek klasörü oluşturulamadı: $YEDEK_DIZINI"
+    arsiv="$YEDEK_DIZINI/pardus-tasi_$(hostname)_$(date '+%Y-%m-%d_%H%M%S').tar.gz"
+
+    if ! tar -czf "$arsiv" -C "$GECICI_DIZIN" . 2>> "$LOG_DOSYASI"; then
+        rm -f "$arsiv"
+        error_exit "Arşiv oluşturulamadı: $arsiv"
+    fi
+    chmod 600 "$arsiv"
+
+    log_message "BILGI" "Yedek alındı: $arsiv"
+    echo "Yedek alındı: $arsiv ($(du -h "$arsiv" | cut -f1))"
+}
