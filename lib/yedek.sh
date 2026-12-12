@@ -169,3 +169,43 @@ list_backups()
     done
     echo "Toplam: ${#yedekler[@]} yedek"
 }
+
+# Verilen yedeği bulur, sağlam olduğunu kontrol eder ve yolunu ARSIV'e yazar.
+# $1: yedeğin adı ya da tam yolu
+resolve_backup()
+{
+    local dosya="$1"
+
+    if [ -z "$dosya" ]; then
+        error_exit "Yedek dosyası belirtilmedi (yedekleri görmek için: ./tasi.sh --listele)"
+    elif [ -f "$dosya" ]; then
+        ARSIV="$dosya"
+    elif [ -f "$YEDEK_DIZINI/$dosya" ]; then
+        ARSIV="$YEDEK_DIZINI/$dosya"
+    else
+        error_exit "Yedek bulunamadı: $dosya"
+    fi
+
+    if ! tar -tzf "$ARSIV" > /dev/null 2>> "$LOG_DOSYASI"; then
+        error_exit "Arşiv bozuk veya okunamıyor: $ARSIV"
+    fi
+
+    if ! tar -xzOf "$ARSIV" ./bilgi.txt > /dev/null 2>> "$LOG_DOSYASI"; then
+        error_exit "Bu dosya bir Pardus Taşı yedeği değil: $ARSIV"
+    fi
+}
+
+# Yedeğin bilgilerini ve içindeki dosyaları gösterir.
+# $1: yedeğin adı ya da tam yolu
+show_backup()
+{
+    check_dependencies tar gzip
+    resolve_backup "$1"
+
+    echo "Yedek: $ARSIV"
+    echo
+    tar -xzOf "$ARSIV" ./bilgi.txt | grep -v '^#' | tr -d '"'
+    echo
+    echo "İçindeki dosyalar:"
+    tar -tzf "$ARSIV" | grep -v '/$' | sed 's|^\./|  |'
+}
