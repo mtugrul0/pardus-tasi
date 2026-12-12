@@ -9,12 +9,10 @@
 restore_dotfiles()
 {
     local kaynak="$1/dotfiles"
-    local eski
+    local eski="$ONCEKI_DIZIN"
     local dosya
     local yuklenen=0
     local saklanan=0
-
-    eski="$HOME/.local/share/pardus-tasi/onceki_$(date '+%Y-%m-%d_%H%M%S')"
 
     while IFS= read -r dosya; do
         if [ -e "$HOME/$dosya" ]; then
@@ -58,6 +56,64 @@ restore_backup()
         error_exit "Arşiv açılamadı: $ARSIV"
     fi
 
+    ONCEKI_DIZIN="$HOME/.local/share/pardus-tasi/onceki_$(date '+%Y-%m-%d_%H%M%S')"
+
     log_message "BILGI" "Geri yükleme başladı: $ARSIV"
     restore_dotfiles "$GECICI_DIZIN"
+    restore_system_settings "$GECICI_DIZIN"
+}
+
+# Masaüstü ayarlarını (dconf) ve zamanlanmış görevleri geri yükler.
+# $1: yedeğin açıldığı klasör
+restore_system_settings()
+{
+    local kaynak="$1"
+    local masaustu="${XDG_CURRENT_DESKTOP:-bilinmiyor}"
+    local yedek_masaustu
+    local mevcut
+    local yeni
+
+    yedek_masaustu="$(get_os_field MASAUSTU "$kaynak/bilgi.txt")"
+
+    # 1) Masaüstü ayarları: sadece iki taraf da aynı masaüstünü kullanıyorsa
+    if [ ! -s "$kaynak/masaustu/dconf.ini" ] || ! command -v dconf > /dev/null 2>&1; then
+        log_message "BILGI" "Geri yüklenecek dconf ayarı yok, atlandı"
+    elif [ "$yedek_masaustu" != "$masaustu" ]; then
+        log_message "UYARI" "dconf atlandı, masaüstleri farklı: $yedek_masaustu / $masaustu"
+        echo "Masaüstü ayarları atlandı (yedek: $yedek_masaustu, bu sistem: $masaustu)"
+    else
+        mkdir -p "$ONCEKI_DIZIN"
+        dconf dump / > "$ONCEKI_DIZIN/dconf.ini" 2>> "$LOG_DOSYASI"
+        if dconf load / < "$kaynak/masaustu/dconf.ini" 2>> "$LOG_DOSYASI"; then
+            log_message "BILGI" "Masaüstü ayarları geri yüklendi"
+            echo "Masaüstü ayarları geri yüklendi"
+        else
+            log_message "UYARI" "Masaüstü ayarları geri yüklenemedi"
+            echo "Masaüstü ayarları geri yüklenemedi, ayrıntı: $LOG_DOSYASI"
+        fi
+    fi
+
+    # 2) Zamanlanmış görevler: mevcut görevler korunur, eksik olanlar eklenir
+    if [ ! -f "$kaynak/crontab.txt" ] || ! command -v crontab > /dev/null 2>&1; then
+        log_message "BILGI" "Geri yüklenecek crontab yok, atlandı"
+        return
+    fi
+
+    mevcut="$(crontab -l 2> /dev/null)"
+    yeni="$(grep -Ev '^[[:space:]]*(#|$)' "$kaynak/crontab.txt" | grep -vxF -f <(echo "$mevcut"))"
+
+    if [ -z "$yeni" ]; then
+        log_message "BILGI" "Eklenecek yeni zamanlanmış görev yok"
+        return
+    fi
+
+    mkdir -p "$ONCEKI_DIZIN"
+    echo "$mevcut" > "$ONCEKI_DIZIN/crontab.txt"
+    if printf '%s\n%s\n' "$mevcut" "$yeni" | crontab - 2>> "$LOG_DOSYASI"; then
+        log_message "BILGI" "Zamanlanmış görevler eklendi"
+        echo "$(echo "$yeni" | wc -l) zamanlanmış görev eklendi"
+    else
+        log_message "UYARI" "Zamanlanmış görevler eklenemedi"
+        echo "Zamanlanmış görevler eklenemedi, ayrıntı: $LOG_DOSYASI"
+    fi
 }

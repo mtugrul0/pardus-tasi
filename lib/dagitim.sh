@@ -8,9 +8,10 @@ OS_RELEASE_DOSYASI="${OS_RELEASE_DOSYASI:-/etc/os-release}"
 
 # os-release dosyasından istenen alanın değerini döndürür.
 # $1: alan adı (ID, ID_LIKE, PRETTY_NAME ...)
+# $2: dosya (verilmezse os-release okunur)
 get_os_field()
 {
-    grep -E "^$1=" "$OS_RELEASE_DOSYASI" | cut -d= -f2 | tr -d '"'
+    grep -E "^$1=" "${2:-$OS_RELEASE_DOSYASI}" | cut -d= -f2 | tr -d '"'
 }
 
 # Dağıtımı ve paket yöneticisini tespit eder.
