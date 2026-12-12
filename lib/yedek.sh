@@ -139,3 +139,33 @@ create_backup()
     log_message "BILGI" "Yedek alındı: $arsiv"
     echo "Yedek alındı: $arsiv ($(du -h "$arsiv" | cut -f1))"
 }
+
+# Yedek klasöründeki arşivlerin adlarını en yeniden eskiye doğru yazar.
+get_backups()
+{
+    find "$YEDEK_DIZINI" -maxdepth 1 -type f -printf '%f\n' 2> /dev/null \
+        | grep -E '^pardus-tasi_.+_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}\.tar\.gz$' \
+        | sort -t_ -k3 -r
+}
+
+# Alınmış yedekleri boyutlarıyla birlikte listeler.
+list_backups()
+{
+    local yedekler=()
+    local yedek
+    local boyut
+
+    mapfile -t yedekler < <(get_backups)
+
+    if [ ${#yedekler[@]} -eq 0 ]; then
+        echo "Henüz yedek yok: $YEDEK_DIZINI"
+        return
+    fi
+
+    printf '%-8s %s\n' "BOYUT" "YEDEK"
+    for yedek in "${yedekler[@]}"; do
+        boyut="$(du -h "$YEDEK_DIZINI/$yedek" | cut -f1)"
+        printf '%-8s %s\n' "$boyut" "$yedek"
+    done
+    echo "Toplam: ${#yedekler[@]} yedek"
+}

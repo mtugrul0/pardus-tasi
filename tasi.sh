@@ -69,7 +69,11 @@ main()
         create_backup
             ;;
 
-        --gui|--tui|--listele|--icerik|--uyumluluk| \
+        --listele)
+        list_backups
+            ;;
+
+        --gui|--tui|--icerik|--uyumluluk| \
         --geri-yukle|--temizle|--rapor|--cron-ekle|--cron-kaldir)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
