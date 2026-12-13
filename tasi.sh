@@ -22,6 +22,8 @@ source "$SCRIPT_DIZINI/lib/dagitim.sh"
 source "$SCRIPT_DIZINI/lib/yedek.sh"
 # shellcheck source=lib/geri_yukle.sh
 source "$SCRIPT_DIZINI/lib/geri_yukle.sh"
+# shellcheck source=lib/uyumluluk.sh
+source "$SCRIPT_DIZINI/lib/uyumluluk.sh"
 
 load_config
 
@@ -87,7 +89,11 @@ main()
         restore_backup "$2"
             ;;
 
-        --gui|--tui|--uyumluluk| \
+        --uyumluluk)
+        show_compatibility "$2"
+            ;;
+
+        --gui|--tui| \
         --rapor|--cron-ekle|--cron-kaldir)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
