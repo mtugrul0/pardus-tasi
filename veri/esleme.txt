@@ -1,0 +1,36 @@
+# Pardus'ta adı farklı olan paketler
+# Biçim: eski_ad yeni_ad
+# Yeni ad yerine - yazılırsa paket Pardus'ta gerekmiyor demektir.
+
+# --- Ubuntu / Mint ---
+chromium-browser chromium
+dnsutils bind9-dnsutils
+docker-compose-v2 docker-compose
+exa eza
+libncurses5-dev libncurses-dev
+mysql-server default-mysql-server
+neofetch fastfetch
+openjdk-17-jdk openjdk-21-jdk
+policykit-1 pkexec
+qemu-kvm qemu-system-x86
+steam steam-installer
+ubuntu-restricted-extras libavcodec-extra
+
+# --- Sadece Ubuntu'ya ait olanlar ---
+ubuntu-minimal -
+ubuntu-standard -
+ubuntu-desktop -
+ubuntu-wsl -
+software-properties-common -
+
+# --- Fedora ---
+gcc-c++ g++
+httpd apache2
+openssl-devel libssl-dev
+python3-devel python3-dev
+vim-enhanced vim
+
+# --- Arch ---
+base-devel build-essential
+openssh openssh-client
+python-pip python3-pip
