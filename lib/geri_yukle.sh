@@ -46,15 +46,7 @@ restore_backup()
         error_exit "Geri yüklemeyi sudo ile çalıştırmayın, dosyalar root kullanıcısına yazılır"
     fi
 
-    check_dependencies tar gzip
-    resolve_backup "$1"
-
-    GECICI_DIZIN="$(mktemp -d)" || error_exit "Geçici klasör oluşturulamadı"
-    trap 'rm -rf "$GECICI_DIZIN"' EXIT
-
-    if ! tar -xzf "$ARSIV" -C "$GECICI_DIZIN" 2>> "$LOG_DOSYASI"; then
-        error_exit "Arşiv açılamadı: $ARSIV"
-    fi
+    extract_backup "$1"
 
     ONCEKI_DIZIN="$HOME/.local/share/pardus-tasi/onceki_$(date '+%Y-%m-%d_%H%M%S')"
 

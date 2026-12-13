@@ -196,6 +196,21 @@ resolve_backup()
     fi
 }
 
+# Verilen yedeği geçici bir klasöre açar, klasörün yolu GECICI_DIZIN'dedir.
+# $1: yedeğin adı ya da tam yolu
+extract_backup()
+{
+    check_dependencies tar gzip
+    resolve_backup "$1"
+
+    GECICI_DIZIN="$(mktemp -d)" || error_exit "Geçici klasör oluşturulamadı"
+    trap 'rm -rf "$GECICI_DIZIN"' EXIT
+
+    if ! tar -xzf "$ARSIV" -C "$GECICI_DIZIN" 2>> "$LOG_DOSYASI"; then
+        error_exit "Arşiv açılamadı: $ARSIV"
+    fi
+}
+
 # Yedeğin bilgilerini ve içindeki dosyaları gösterir.
 # $1: yedeğin adı ya da tam yolu
 show_backup()
