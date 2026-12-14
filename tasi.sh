@@ -26,6 +26,8 @@ source "$SCRIPT_DIZINI/lib/geri_yukle.sh"
 source "$SCRIPT_DIZINI/lib/uyumluluk.sh"
 # shellcheck source=lib/paket_kur.sh
 source "$SCRIPT_DIZINI/lib/paket_kur.sh"
+# shellcheck source=lib/rapor.sh
+source "$SCRIPT_DIZINI/lib/rapor.sh"
 
 load_config
 
@@ -96,8 +98,12 @@ main()
         show_compatibility "$2"
             ;;
 
+        --rapor)
+        create_report
+            ;;
+
         --gui|--tui| \
-        --rapor|--cron-ekle|--cron-kaldir)
+        --cron-ekle|--cron-kaldir)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
             ;;
