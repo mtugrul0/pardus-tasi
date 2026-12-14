@@ -40,8 +40,13 @@ restore_dotfiles()
 
 # Verilen yedeği açıp içindekileri geri yükler.
 # $1: yedeğin adı ya da tam yolu
+# $2: --paketler-dahil verilirse eksik paketler de kurulur
 restore_backup()
 {
+    if [ -n "$2" ] && [ "$2" != "--paketler-dahil" ]; then
+        error_exit "Bilinmeyen seçenek '$2' (paketleri de kurmak için: --paketler-dahil)"
+    fi
+
     if [ "$(id -u)" -eq 0 ]; then
         error_exit "Geri yüklemeyi sudo ile çalıştırmayın, dosyalar root kullanıcısına yazılır"
     fi
@@ -51,6 +56,14 @@ restore_backup()
     ONCEKI_DIZIN="$HOME/.local/share/pardus-tasi/onceki_$(date '+%Y-%m-%d_%H%M%S')"
 
     log_message "BILGI" "Geri yükleme başladı: $ARSIV"
+
+    # Paketler ayarlardan önce kurulur, çünkü ayarlar bu programlara ait olabilir
+    if [ "$2" = "--paketler-dahil" ]; then
+        check_packages "$GECICI_DIZIN"
+        install_system_packages "$GECICI_DIZIN"
+        install_flatpak_apps "$GECICI_DIZIN"
+    fi
+
     restore_dotfiles "$GECICI_DIZIN"
     restore_system_settings "$GECICI_DIZIN"
 }

@@ -80,3 +80,14 @@ check_dependencies()
         error_exit "Eksik program(lar): ${eksikler[*]} - Kurmak için: sudo apt install ${eksikler[*]}"
     fi
 }
+
+# Kullanıcıya evet/hayır sorusu sorar, cevap evet ise başarılı (0) döner.
+# Sadece Enter'a basmak hayır sayılır.
+# $1: soru
+ask_confirmation()
+{
+    local cevap
+
+    read -r -p "$1 [e/H] " cevap
+    [[ "$cevap" =~ ^([eE]|[eE][vV][eE][tT])$ ]]
+}

@@ -24,6 +24,8 @@ source "$SCRIPT_DIZINI/lib/yedek.sh"
 source "$SCRIPT_DIZINI/lib/geri_yukle.sh"
 # shellcheck source=lib/uyumluluk.sh
 source "$SCRIPT_DIZINI/lib/uyumluluk.sh"
+# shellcheck source=lib/paket_kur.sh
+source "$SCRIPT_DIZINI/lib/paket_kur.sh"
 
 load_config
 
@@ -43,7 +45,8 @@ usage()
         --listele             Alınmış yedekleri listeler
         --icerik <DOSYA>      Yedeğin içindekileri gösterir
         --uyumluluk <DOSYA>   Paketlerin Pardus'ta karşılığını kontrol eder
-        --geri-yukle <DOSYA>  Yedeği geri yükler
+        --geri-yukle <DOSYA> [--paketler-dahil]
+                              Yedeği geri yükler, istenirse paketleri de kurar
         --temizle             Eski yedekleri siler
         --rapor               Yedek ve disk raporu üretir
         --cron-ekle "ZAMAN"   Otomatik yedeklemeyi zamanlar
@@ -86,7 +89,7 @@ main()
             ;;
 
         --geri-yukle)
-        restore_backup "$2"
+        restore_backup "$2" "$3"
             ;;
 
         --uyumluluk)
