@@ -48,6 +48,7 @@ load_config()
     YEDEK_DIZINI="${YEDEK_DIZINI:-$HOME/Yedekler/pardus-tasi}"
     TUTULACAK_YEDEK="${TUTULACAK_YEDEK:-5}"
     LOG_DOSYASI="${LOG_DOSYASI:-$HOME/.local/share/pardus-tasi/tasi.log}"
+    RAPOR_DIZINI="${RAPOR_DIZINI:-$HOME/.local/share/pardus-tasi/raporlar}"
     SSH_DAHIL="${SSH_DAHIL:-hayir}"
 
     # Dizi boşsa varsayılan liste

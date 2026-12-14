@@ -63,17 +63,44 @@ check_packages()
     done < "$uyum/eksik.txt"
 }
 
-# Yedeğin bu sistemle uyumluluğunu özetler, hiçbir şey kurmaz.
-# $1: yedeğin adı ya da tam yolu
-show_compatibility()
+# Yedekteki apt depolarından dağıtımın kendisine ait olmayanların adreslerini yazar.
+# Bunlar PPA gibi elle eklenmiş depolardır, Pardus'a taşınmaz.
+# $1: depo dosyalarının bulunduğu klasör
+list_extra_repos()
 {
-    local uyum
+    cat "$1"/*.list "$1"/*.sources 2> /dev/null \
+        | grep -v '^[[:space:]]*#' \
+        | grep -oE 'https?://[^] ]+' \
+        | grep -vE '(ubuntu\.com|linuxmint\.com|debian\.org|pardus\.org\.tr)(/|$)' \
+        | sort -u
+}
 
-    extract_backup "$1"
-    check_packages "$GECICI_DIZIN"
-    uyum="$GECICI_DIZIN/uyum"
+# Dosya boş değilse başlığıyla birlikte içindeki satırları yazar.
+# $1: başlık
+# $2: dosya
+print_section()
+{
+    if [ -s "$2" ]; then
+        echo
+        echo "$1"
+        sed 's/^/  /' "$2"
+    fi
+}
 
-    echo "Yedek      : $(get_os_field DAGITIM_ADI "$GECICI_DIZIN/bilgi.txt")"
+# Uyumluluk raporunun metnini ekrana yazar (check_packages'tan sonra çağrılmalı).
+# $1: yedeğin açıldığı klasör
+print_compatibility()
+{
+    local paketler="$1/paketler"
+    local uyum="$1/uyum"
+
+    list_extra_repos "$paketler/kaynaklar" > "$uyum/depolar.txt"
+    sed 's/ / -> /' "$uyum/eslesen.txt" > "$uyum/eslesen_rapor.txt"
+    # snapd ve core gibi snap'in kendi parçaları uygulama değildir
+    grep -vE '^(snapd|bare|core[0-9]*)$' "$paketler/snap.txt" > "$uyum/snap.txt" 2> /dev/null
+
+    echo "Tarih      : $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "Yedek      : $(get_os_field DAGITIM_ADI "$1/bilgi.txt")"
     echo "Bu sistem  : $DAGITIM_ADI"
     echo
     echo "Toplam paket     : $(wc -l < "$uyum/liste.txt")"
@@ -82,23 +109,34 @@ show_compatibility()
     echo "Gerekmeyen       : $(wc -l < "$uyum/gereksiz.txt")"
     echo "Bulunamayan      : $(wc -l < "$uyum/yok.txt")"
 
-    if [ -s "$uyum/eslesen.txt" ]; then
-        echo
-        echo "Başka adla bulunan paketler:"
-        awk '{print "  " $1 " -> " $2}' "$uyum/eslesen.txt"
-    fi
+    print_section "Başka adla bulunan paketler:" "$uyum/eslesen_rapor.txt"
+    print_section "Bu sistemde gerekmeyen paketler:" "$uyum/gereksiz.txt"
+    print_section "Bulunamayan paketler (elle bakılmalı):" "$uyum/yok.txt"
+    print_section "Flatpak uygulamaları (aynen taşınır):" "$paketler/flatpak.txt"
+    print_section "Snap uygulamaları (taşınmaz, Flatpak karşılığını arayın):" "$uyum/snap.txt"
+    print_section "Ek depolar (taşınmaz, gerekiyorsa elle ekleyin):" "$uyum/depolar.txt"
+}
 
-    if [ -s "$uyum/gereksiz.txt" ]; then
-        echo
-        echo "Bu sistemde gerekmeyen paketler:"
-        sed 's/^/  /' "$uyum/gereksiz.txt"
-    fi
+# Yedeğin bu sistemle uyumluluğunu gösterir ve rapor dosyasına yazar, hiçbir şey kurmaz.
+# $1: yedeğin adı ya da tam yolu
+show_compatibility()
+{
+    local uyum
+    local rapor
 
-    if [ -s "$uyum/yok.txt" ]; then
-        echo
-        echo "Bulunamayan paketler:"
-        sed 's/^/  /' "$uyum/yok.txt"
+    extract_backup "$1"
+    check_packages "$GECICI_DIZIN"
+    uyum="$GECICI_DIZIN/uyum"
+
+    mkdir -p "$RAPOR_DIZINI" 2>> "$LOG_DOSYASI" || error_exit "Rapor klasörü oluşturulamadı: $RAPOR_DIZINI"
+    rapor="$RAPOR_DIZINI/uyumluluk_$(date '+%Y-%m-%d_%H%M%S').txt"
+
+    print_compatibility "$GECICI_DIZIN" | tee "$rapor"
+    if [ "${PIPESTATUS[1]}" -ne 0 ]; then
+        error_exit "Rapor yazılamadı: $rapor"
     fi
+    echo
+    echo "Rapor kaydedildi: $rapor"
 
     log_message "BILGI" "Uyumluluk kontrolü: $(wc -l < "$uyum/var.txt") aynı adla, $(wc -l < "$uyum/eslesen.txt") başka adla, $(wc -l < "$uyum/yok.txt") yok"
 }

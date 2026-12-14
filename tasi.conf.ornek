@@ -10,6 +10,9 @@ TUTULACAK_YEDEK=5
 # Log dosyasının yeri
 LOG_DOSYASI="$HOME/.local/share/pardus-tasi/tasi.log"
 
+# Raporların kaydedileceği klasör
+RAPOR_DIZINI="$HOME/.local/share/pardus-tasi/raporlar"
+
 # SSH anahtarları yedeğe eklensin mi? (evet / hayir)
 SSH_DAHIL=hayir
 
