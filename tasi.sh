@@ -28,6 +28,8 @@ source "$SCRIPT_DIZINI/lib/uyumluluk.sh"
 source "$SCRIPT_DIZINI/lib/paket_kur.sh"
 # shellcheck source=lib/rapor.sh
 source "$SCRIPT_DIZINI/lib/rapor.sh"
+# shellcheck source=lib/zamanla.sh
+source "$SCRIPT_DIZINI/lib/zamanla.sh"
 
 load_config
 
@@ -102,8 +104,15 @@ main()
         create_report
             ;;
 
-        --gui|--tui| \
-        --cron-ekle|--cron-kaldir)
+        --cron-ekle)
+        add_cron "$2"
+            ;;
+
+        --cron-kaldir)
+        remove_cron
+            ;;
+
+        --gui|--tui)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
             ;;
