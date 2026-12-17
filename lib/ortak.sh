@@ -81,12 +81,22 @@ check_dependencies()
     fi
 }
 
+# Hangi arayüzden çalışıldığı: cli, gui (run_gui değiştirir)
+ARAYUZ="cli"
+
 # Kullanıcıya evet/hayır sorusu sorar, cevap evet ise başarılı (0) döner.
-# Sadece Enter'a basmak hayır sayılır.
+# Terminalde sadece Enter'a basmak hayır sayılır, grafik arayüzde pencereyle sorulur.
 # $1: soru
+# $2: sorunun üstünde gösterilecek ayrıntı (isteğe bağlı, sadece grafik arayüzde)
 ask_confirmation()
 {
     local cevap
+
+    if [ "$ARAYUZ" = "gui" ]; then
+        zenity --question --title "$ARAC_ADI" --width 520 --ok-label "Evet" --cancel-label "Hayır" \
+            --text "${2:+$2\n\n}$1" 2> /dev/null
+        return
+    fi
 
     read -r -p "$1 [e/H] " cevap
     [[ "$cevap" =~ ^([eE]|[eE][vV][eE][tT])$ ]]

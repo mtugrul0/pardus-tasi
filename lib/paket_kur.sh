@@ -3,14 +3,25 @@
 # lib/paket_kur.sh - Yedekteki paketlerin bu sisteme kurulması
 # ============================================================
 
+# Komutu yönetici yetkisiyle çalıştırır.
+# Grafik arayüzde terminal olmadığı için parola SUDO_ASKPASS penceresiyle sorulur (sudo -A).
+# $@: komut ve parametreleri
+run_as_root()
+{
+    if [ "$ARAYUZ" = "gui" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
 # Verilen paketleri apt ile kurar. Çıktı log dosyasına yazılır.
 # --no-remove: kurulum mevcut bir paketi silecekse apt işlemi yapmadan durur.
 # $@: paket adları
 apt_install()
 {
-    # Log dosyası kullanıcının olduğu için yönlendirmenin sudo'suz yapılması doğru
-    # shellcheck disable=SC2024
-    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove "$@" \
+    # Log dosyası kullanıcıya ait, yönlendirme bilerek yetkisiz yapılıyor
+    run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove "$@" \
         < /dev/null >> "$LOG_DOSYASI" 2>&1
 }
 
@@ -37,22 +48,21 @@ install_system_packages()
     fi
 
     echo "Kurulacak ${#paketler[@]} paket: ${paketler[*]}"
-    if ! ask_confirmation "Paketler kurulsun mu?"; then
+    if ! ask_confirmation "Paketler kurulsun mu?" "Kurulacak ${#paketler[@]} paket: ${paketler[*]:0:15}$([ ${#paketler[@]} -gt 15 ] && echo " ...")"; then
         log_message "BILGI" "Paket kurulumu kullanıcı tarafından iptal edildi"
         echo "Paket kurulumu atlandı"
         return
     fi
 
     check_dependencies sudo
-    if ! sudo -v; then
+    if ! run_as_root -v; then
         log_message "UYARI" "Yönetici yetkisi alınamadı, paketler kurulmadı"
         echo "Yönetici yetkisi alınamadı, paketler kurulmadı"
         return 1
     fi
 
     echo "Paketler kuruluyor, bu birkaç dakika sürebilir..."
-    # shellcheck disable=SC2024
-    if ! sudo apt-get update >> "$LOG_DOSYASI" 2>&1; then
+    if ! run_as_root apt-get update >> "$LOG_DOSYASI" 2>&1; then
         log_message "UYARI" "Depo bilgisi güncellenemedi, mevcut bilgiyle devam ediliyor"
     fi
 
@@ -103,7 +113,7 @@ install_flatpak_apps()
     fi
 
     echo "Kurulacak ${#uygulamalar[@]} Flatpak uygulaması: ${uygulamalar[*]}"
-    if ! ask_confirmation "Flathub'dan indirilip kurulsun mu?"; then
+    if ! ask_confirmation "Flathub'dan indirilip kurulsun mu?" "Kurulacak ${#uygulamalar[@]} Flatpak uygulaması: ${uygulamalar[*]}"; then
         log_message "BILGI" "Flatpak kurulumu kullanıcı tarafından iptal edildi"
         echo "Flatpak kurulumu atlandı"
         return

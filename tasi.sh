@@ -32,6 +32,8 @@ source "$SCRIPT_DIZINI/lib/rapor.sh"
 source "$SCRIPT_DIZINI/lib/zamanla.sh"
 # shellcheck source=interface/tui.sh
 source "$SCRIPT_DIZINI/interface/tui.sh"
+# shellcheck source=interface/gui.sh
+source "$SCRIPT_DIZINI/interface/gui.sh"
 
 load_config
 
@@ -119,8 +121,7 @@ main()
             ;;
 
         --gui)
-        check_dependencies tar gzip
-        echo "'$1' özelliği henüz eklenmedi."
+        run_gui
             ;;
 
         *)
