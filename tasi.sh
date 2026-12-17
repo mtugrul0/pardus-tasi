@@ -30,6 +30,8 @@ source "$SCRIPT_DIZINI/lib/paket_kur.sh"
 source "$SCRIPT_DIZINI/lib/rapor.sh"
 # shellcheck source=lib/zamanla.sh
 source "$SCRIPT_DIZINI/lib/zamanla.sh"
+# shellcheck source=interface/tui.sh
+source "$SCRIPT_DIZINI/interface/tui.sh"
 
 load_config
 
@@ -112,7 +114,11 @@ main()
         remove_cron
             ;;
 
-        --gui|--tui)
+        --tui)
+        run_tui
+            ;;
+
+        --gui)
         check_dependencies tar gzip
         echo "'$1' özelliği henüz eklenmedi."
             ;;

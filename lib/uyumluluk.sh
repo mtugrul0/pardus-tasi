@@ -4,7 +4,7 @@
 # ============================================================
 
 # Eski ve yeni paket adlarının tutulduğu dosya
-ESLEME_DOSYASI="${ESLEME_DOSYASI:-$SCRIPT_DIZINI/veri/esleme.txt}"
+ESLEME_DOSYASI="${ESLEME_DOSYASI:-$SCRIPT_DIZINI/data/esleme.txt}"
 
 # Paketin eşleme dosyasındaki yeni adını döndürür, eşleme yoksa boş döner.
 # $1: eski paket adı
