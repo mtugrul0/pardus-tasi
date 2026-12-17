@@ -57,7 +57,8 @@ usage()
                               Yedeği geri yükler, istenirse paketleri de kurar
         --temizle             Eski yedekleri siler
         --rapor               Yedek ve disk raporu üretir
-        --cron-ekle "ZAMAN"   Otomatik yedeklemeyi zamanlar
+        --cron-ekle <ZAMAN>   Otomatik yedeklemeyi zamanlar: gunluk, haftalik,
+                              aylik ya da cron ifadesi, örnek: "0 20 * * 0"
         --cron-kaldir         Otomatik yedeklemeyi kaldırır
         --bilgi               Dağıtım ve paket yöneticisi bilgisini gösterir
 

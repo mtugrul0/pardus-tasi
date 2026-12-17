@@ -71,19 +71,22 @@ tui_restore()
     read -r -p "Ana menüye dönmek için Enter'a basın " _
 }
 
-# Otomatik rapor ve yedeklemeyi ekler ya da kaldırır.
+# Otomatik rapor ve yedeklemeyi hazır bir zamanlamayla ya da cron ifadesiyle ekler, ya da kaldırır.
 tui_cron()
 {
     local secim
     local zaman
 
     secim="$(whiptail --title "Otomatik yedekleme" --ok-button "Seç" --cancel-button "Geri" \
-        --menu "Cron ile zamanlama:" 12 70 2 \
-        "ekle" "Zamanla ya da zamanı değiştir" \
+        --menu "Şu an: $(describe_cron)\n\nOtomatik yedekleme ne zaman yapılsın?" 16 70 5 \
+        "gunluk" "Her gün, 20.00" \
+        "haftalik" "Her pazar, 20.00" \
+        "aylik" "Her ayın 1'i, 20.00" \
+        "ozel" "Kendi zamanımı yazacağım (cron ifadesi)" \
         "kaldir" "Otomatik yedeklemeyi kaldır" 3>&1 1>&2 2>&3)" || return
 
     case "$secim" in
-        ekle)
+        ozel)
             zaman="$(whiptail --title "Otomatik yedekleme" --ok-button "Tamam" --cancel-button "Geri" \
                 --inputbox "Zaman (dakika saat gün ay haftanın-günü)\nÖrnek: 0 20 * * 0 = her pazar 20:00" \
                 10 70 "0 20 * * 0" 3>&1 1>&2 2>&3)" || return
@@ -92,6 +95,10 @@ tui_cron()
 
         kaldir)
             tui_run "Otomatik yedekleme" remove_cron
+            ;;
+
+        *)
+            tui_run "Otomatik yedekleme" add_cron "$secim"
             ;;
     esac
 }

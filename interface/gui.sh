@@ -88,20 +88,28 @@ gui_restore()
     gui_run "Geri yükle" "Geri yükleniyor, lütfen bekleyin..." restore_backup "$yedek" "$secenek"
 }
 
-# Otomatik rapor ve yedeklemeyi ekler ya da kaldırır.
+# Otomatik rapor ve yedeklemeyi hazır bir zamanlamayla ya da cron ifadesiyle ekler, ya da kaldırır.
 gui_cron()
 {
     local secim
     local zaman
 
-    secim="$(zenity --list --title "Otomatik yedekleme" --text "Cron ile zamanlama:" \
+    secim="$(zenity --list --title "Otomatik yedekleme" \
+        --text "Şu an: $(describe_cron)\n\nOtomatik yedekleme ne zaman yapılsın?" \
         --column "No" --column "İşlem" --hide-column 1 --hide-header \
-        --ok-label "Seç" --cancel-label "Geri" --width 400 --height 240 \
-        "ekle" "Zamanla ya da zamanı değiştir" \
+        --ok-label "Seç" --cancel-label "Geri" --width 440 --height 340 \
+        "gunluk" "Her gün, 20.00" \
+        "haftalik" "Her pazar, 20.00" \
+        "aylik" "Her ayın 1'i, 20.00" \
+        "ozel" "Kendi zamanımı yazacağım (cron ifadesi)" \
         "kaldir" "Otomatik yedeklemeyi kaldır" 2> /dev/null)" || return
 
     case "$secim" in
-        ekle)
+        "")
+            return
+            ;;
+
+        ozel)
             zaman="$(zenity --entry --title "Otomatik yedekleme" --width 420 \
                 --ok-label "Tamam" --cancel-label "Geri" --entry-text "0 20 * * 0" \
                 --text "Zaman (dakika saat gün ay haftanın-günü)\nÖrnek: 0 20 * * 0 = her pazar 20:00" 2> /dev/null)" || return
@@ -110,6 +118,10 @@ gui_cron()
 
         kaldir)
             gui_run "Otomatik yedekleme" "Kaldırılıyor..." remove_cron
+            ;;
+
+        *)
+            gui_run "Otomatik yedekleme" "Kaydediliyor..." add_cron "$secim"
             ;;
     esac
 }
