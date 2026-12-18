@@ -15,14 +15,126 @@ run_as_root()
     fi
 }
 
-# Verilen paketleri apt ile kurar. Çıktı log dosyasına yazılır.
+# apt'nin makinenin okuyabileceği durum satırlarını (APT::Status-Fd) "YÜZDE METİN" satırlarına çevirir.
+# Gelen satırlar: dlstatus:3:42.5:...   (indirme, yüzde bütün indirmenin)
+#                 pmstatus:valgrind:78.0:...  (kurulum, yüzde bütün kurulumun)
+# İndirme sırasında geçen süreye bakarak kalan süreyi de tahmin eder.
+parse_apt_status()
+{
+    local satir
+    local tur
+    local paket
+    local yuzde
+    local metin
+    local saniye
+    local baslangic=""
+    # Paket adının yanında mimari olabilir (libfoo:amd64), o yüzden 3. grup isteğe bağlı
+    local desen='^(dlstatus|pmstatus|pmerror):([^:]*)(:[a-z][^:]*)?:([0-9.]+):(.*)$'
+
+    while IFS= read -r satir; do
+        [[ "$satir" =~ $desen ]] || continue
+        tur="${BASH_REMATCH[1]}"
+        paket="${BASH_REMATCH[2]}"
+        yuzde="${BASH_REMATCH[4]%%.*}"
+
+        case "$tur" in
+            dlstatus)
+                [ -n "$baslangic" ] || baslangic="$SECONDS"
+                metin="İndiriliyor"
+                if [ "$yuzde" -ge 5 ]; then
+                    saniye=$(( (SECONDS - baslangic) * (100 - yuzde) / yuzde ))
+                    if [ "$saniye" -lt 60 ]; then
+                        metin+=" (kalan süre: 1 dakikadan az)"
+                    else
+                        metin+=" (kalan süre: yaklaşık $(( (saniye + 30) / 60 )) dakika)"
+                    fi
+                fi
+                ;;
+
+            pmstatus)
+                if [ "$paket" = "dpkg-exec" ]; then
+                    metin="Kuruluyor"
+                else
+                    metin="Kuruluyor: $paket"
+                fi
+                ;;
+
+            pmerror)
+                log_message "UYARI" "apt hatası: $paket: ${BASH_REMATCH[5]}"
+                continue
+                ;;
+        esac
+
+        echo "$yuzde $metin"
+    done
+}
+
+# apt'nin ilerlemesini gösterir: terminalde tek satırda, grafik arayüzde dolan bir çubukla.
+# Girdi: apt'nin durum satırları. ILERLEME_ONEKI doluysa satırın başına eklenir (örnek: "[3/47] ").
+show_apt_progress()
+{
+    local yuzde
+    local metin
+
+    # Pencere kapatılsa ya da terminal gitse bile okumaya devam edilmeli,
+    # yoksa apt yazamaz ve kurulum yarıda kalır
+    trap '' PIPE
+
+    if [ "$ARAYUZ" = "gui" ]; then
+        {
+            while read -r yuzde metin; do
+                # 100 gelirse zenity kapanır, o yüzden bitene kadar en fazla 99
+                [ "$yuzde" -gt 99 ] && yuzde=99
+                printf '%s\n# %s[ %%%s ] %s\n' "$yuzde" "${ILERLEME_ONEKI:-}" "$yuzde" "$metin"
+            done < <(parse_apt_status)
+            echo 100
+        } 2> /dev/null | zenity --progress --auto-close --no-cancel --title "Paketler kuruluyor" \
+                --text "Başlıyor..." --width 520 2> /dev/null
+    elif [ -t 1 ]; then
+        # \r satırın başına döner, \033[K satırın kalanını siler: hep aynı satır güncellenir
+        while read -r yuzde metin; do
+            printf '\r\033[K%s[ %%%3s ] %s' "${ILERLEME_ONEKI:-}" "$yuzde" "$metin"
+        done < <(parse_apt_status)
+        printf '\r\033[K'
+    else
+        # Çıktı dosyaya gidiyorsa ilerleme yazılmaz, yalnızca okunur
+        parse_apt_status > /dev/null
+    fi
+}
+
+# Verilen paketleri apt ile kurar ve ilerlemeyi gösterir.
+# apt'nin kendi çıktısı APT_LOG dosyasına, durum satırları show_apt_progress'e gider.
+# sudo 2'den büyük dosya tanımlayıcılarını kapattığı için durum satırları (3) yönetici
+# kabuğunun içinde standart çıktıya, apt'nin normal çıktısı da standart hataya yönlendirilir.
 # --no-remove: kurulum mevcut bir paketi silecekse apt işlemi yapmadan durur.
 # $@: paket adları
 apt_install()
 {
-    # Log dosyası kullanıcıya ait, yönlendirme bilerek yetkisiz yapılıyor
-    run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove "$@" \
-        < /dev/null >> "$LOG_DOSYASI" 2>&1
+    # APT_LOG kullanıcıya ait, yönlendirme bilerek yetkisiz yapılıyor
+    run_as_root sh -c 'exec "$@" 3>&1 1>&2' sh \
+        env DEBIAN_FRONTEND=noninteractive apt-get -o APT::Status-Fd=3 install -y --no-remove "$@" \
+        < /dev/null 2>> "$APT_LOG" | show_apt_progress
+    return "${PIPESTATUS[0]}"
+}
+
+# Kurulacak paketlerin bağımlılıklarla birlikte sayısını ve indirme boyutunu yazar.
+# İkisi de yönetici yetkisi olmadan apt'nin benzetim kipiyle hesaplanır.
+# $@: paket adları
+print_install_summary()
+{
+    local toplam
+    local boyut
+
+    toplam="$(apt-get -s install --no-remove "$@" 2> /dev/null | grep -c '^Inst ')"
+    boyut="$(apt-get --print-uris -qq install "$@" 2> /dev/null | awk '{ s += $3 } END { printf "%.0f", s / 1000000 }')"
+
+    [ "${toplam:-0}" -gt 0 ] || return 0
+    echo -n "Bağımlılıklarla birlikte $toplam paket kurulacak"
+    if [ "${boyut:-0}" -gt 0 ]; then
+        echo ", yaklaşık $boyut MB indirilecek"
+    else
+        echo
+    fi
 }
 
 # Yedekteki apt paketlerinden bu sistemde eksik olanları kurar.
@@ -34,6 +146,7 @@ install_system_packages()
     local paketler=()
     local kurulamayan=()
     local paket
+    local i
 
     # Kurulabilecekler: aynı adla olanlar + eşleme dosyasındaki yeni adlar
     cat "$uyum/var.txt" <(awk '{print $2}' "$uyum/eslesen.txt") | LC_ALL=C sort -u > "$uyum/kurulabilir.txt"
@@ -61,16 +174,25 @@ install_system_packages()
         return 1
     fi
 
-    echo "Paketler kuruluyor, bu birkaç dakika sürebilir..."
-    if ! run_as_root apt-get update >> "$LOG_DOSYASI" 2>&1; then
+    # apt'nin uzun çıktısı ana log'u doldurmasın diye ayrı dosyaya yazılır
+    APT_LOG="$(dirname "$LOG_DOSYASI")/apt_$(date +%Y-%m-%d_%H%M%S).log"
+    log_message "BILGI" "apt çıktısı: $APT_LOG"
+
+    echo "Depo bilgisi güncelleniyor..."
+    if ! run_as_root apt-get update >> "$APT_LOG" 2>&1; then
         log_message "UYARI" "Depo bilgisi güncellenemedi, mevcut bilgiyle devam ediliyor"
     fi
+    print_install_summary "${paketler[@]}"
 
     # Önce hepsi birden denenir. Biri sorunluysa apt hiçbirini kurmaz,
     # o zaman tek tek denenir ve kurulamayanlar ayrılır.
+    ILERLEME_ONEKI=""
     if ! apt_install "${paketler[@]}"; then
         log_message "UYARI" "Toplu kurulum başarısız, paketler tek tek deneniyor"
-        for paket in "${paketler[@]}"; do
+        echo "Toplu kurulum başarısız oldu, paketler tek tek deneniyor"
+        for i in "${!paketler[@]}"; do
+            paket="${paketler[$i]}"
+            ILERLEME_ONEKI="[$((i + 1))/${#paketler[@]}] $paket "
             if ! apt_install "$paket"; then
                 kurulamayan+=("$paket")
                 log_message "UYARI" "Kurulamadı: $paket"
@@ -82,7 +204,7 @@ install_system_packages()
     echo "$((${#paketler[@]} - ${#kurulamayan[@]})) paket kuruldu"
     if [ ${#kurulamayan[@]} -gt 0 ]; then
         echo "Kurulamayan paketler: ${kurulamayan[*]}"
-        echo "Ayrıntı: $LOG_DOSYASI"
+        echo "Ayrıntı: $APT_LOG"
     fi
 }
 
