@@ -8,10 +8,12 @@
 # ============================================================
 
 KAYNAK_DIZINI="$(dirname "$(readlink -f "$0")")"
+# Komutun adı (tasi.sh'taki KOMUT_ADI ile aynı olmalı).
 # Komut önce herkesin komut yolunda olan /usr/local/bin'e kurulur (sudo ister),
 # olmazsa kullanıcının kendi klasörüne
-SISTEM_KOMUTU="/usr/local/bin/pardus-tasi"
-KOMUT_DOSYASI="$HOME/.local/bin/pardus-tasi"
+KOMUT_ADI="pardus-tasi"
+SISTEM_KOMUTU="/usr/local/bin/$KOMUT_ADI"
+KOMUT_DOSYASI="$HOME/.local/bin/$KOMUT_ADI"
 KISAYOL_DOSYASI="$HOME/.local/share/applications/pardus-tasi.desktop"
 AYAR_DIZINI="$HOME/.config/pardus-tasi"
 
@@ -90,18 +92,18 @@ add_command()
     if [ -e "$SISTEM_KOMUTU" ] && [ ! -L "$SISTEM_KOMUTU" ]; then
         echo "Uyarı: $SISTEM_KOMUTU başka bir programa ait, kullanıcı klasörüne kuruluyor"
     elif sudo ln -sf "$KAYNAK_DIZINI/tasi.sh" "$SISTEM_KOMUTU"; then
-        echo "[4/5] 'pardus-tasi' komutu eklendi: $SISTEM_KOMUTU"
+        echo "[4/5] '$KOMUT_ADI' komutu eklendi: $SISTEM_KOMUTU"
         return
     fi
 
     mkdir -p "$(dirname "$KOMUT_DOSYASI")" || fail "Klasör oluşturulamadı: $(dirname "$KOMUT_DOSYASI")"
     ln -sf "$KAYNAK_DIZINI/tasi.sh" "$KOMUT_DOSYASI" || fail "Komut eklenemedi: $KOMUT_DOSYASI"
-    echo "[4/5] 'pardus-tasi' komutu eklendi: $KOMUT_DOSYASI"
+    echo "[4/5] '$KOMUT_ADI' komutu eklendi: $KOMUT_DOSYASI"
 
     # ~/.local/bin PATH'te değilse yeni açılan oturumda eklenir (Debian'ın ~/.profile'ı)
     case ":$PATH:" in
         *":$HOME/.local/bin:"*) ;;
-        *) echo "Not: 'pardus-tasi' komutu için oturumu kapatıp açın ya da: source ~/.profile" ;;
+        *) echo "Not: '$KOMUT_ADI' komutu için oturumu kapatıp açın ya da: source ~/.profile" ;;
     esac
 }
 
@@ -174,9 +176,9 @@ main()
 
     echo
     echo "Kurulum tamamlandı. Başlatmak için:"
-    echo "  pardus-tasi --gui    (grafik arayüz, uygulama menüsünde de var)"
-    echo "  pardus-tasi --tui    (terminal arayüzü)"
-    echo "  pardus-tasi --yardim (komut satırı seçenekleri)"
+    echo "  $KOMUT_ADI --gui    (grafik arayüz, uygulama menüsünde de var)"
+    echo "  $KOMUT_ADI --tui    (terminal arayüzü)"
+    echo "  $KOMUT_ADI --yardim (komut satırı seçenekleri)"
 }
 
 main "$@"

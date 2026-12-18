@@ -178,7 +178,7 @@ resolve_backup()
     local dosya="$1"
 
     if [ -z "$dosya" ]; then
-        error_exit "Yedek dosyası belirtilmedi (yedekleri görmek için: ./tasi.sh --listele)"
+        error_exit "Yedek dosyası belirtilmedi (yedekleri görmek için: $KOMUT_ADI --listele)"
     elif [ -f "$dosya" ]; then
         ARSIV="$dosya"
     elif [ -f "$YEDEK_DIZINI/$dosya" ]; then

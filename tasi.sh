@@ -9,6 +9,7 @@
 # Sabitler:
 ARAC_ADI="Pardus Taşı"
 SURUM="v0.1"
+KOMUT_ADI="pardus-tasi"   # kurulum.sh bu adla komut oluşturur
 
 # Scriptlerin diskteki gerçek klasörü. Cron betiği başka bir klasörden
 # çalıştırdığında da lib/ dosyalarının bulunabilmesi için gerekli.
@@ -42,7 +43,7 @@ usage()
 {
     cat << EOF
     $ARAC_ADI $SURUM
-    Kullanım: ./tasi.sh [SEÇENEK]
+    Kullanım: $KOMUT_ADI [SEÇENEK]
 
     Arayüzler:
         --gui                 Grafik arayüzü açar
@@ -126,7 +127,7 @@ main()
             ;;
 
         *)
-        error_exit "Bilinmeyen Seçenek '$1' (Kullanım için: ./tasi.sh --yardim)"
+        error_exit "Bilinmeyen Seçenek '$1' (Kullanım için: $KOMUT_ADI --yardim)"
             ;;
     esac
 }

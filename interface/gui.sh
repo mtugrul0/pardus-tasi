@@ -133,7 +133,7 @@ run_gui()
     local yedek
 
     if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-        error_exit "Grafik ortam bulunamadı, terminal arayüzü için: ./tasi.sh --tui"
+        error_exit "Grafik ortam bulunamadı, terminal arayüzü için: $KOMUT_ADI --tui"
     fi
     check_dependencies zenity
 
