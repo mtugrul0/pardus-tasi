@@ -1,0 +1,158 @@
+#!/bin/bash
+# ============================================================
+# kurulum.sh - Pardus Taşı kurulum betiği
+# Eksik bağımlılıkları kurar, ayar dosyasını hazırlar,
+# pardus-tasi komutunu ve uygulama menüsü kısayolunu ekler.
+# Kullanım: ./kurulum.sh          (kurar)
+#           ./kurulum.sh --kaldir (komutu ve kısayolu kaldırır)
+# ============================================================
+
+KAYNAK_DIZINI="$(dirname "$(readlink -f "$0")")"
+KOMUT_DOSYASI="$HOME/.local/bin/pardus-tasi"
+KISAYOL_DOSYASI="$HOME/.local/share/applications/pardus-tasi.desktop"
+AYAR_DIZINI="$HOME/.config/pardus-tasi"
+
+# Gerekli programlar ve onları içeren paketler: "program:paket"
+BAGIMLILIKLAR=(tar:tar gzip:gzip whiptail:whiptail zenity:zenity dconf:dconf-cli crontab:cron)
+
+# Hata mesajını yazıp kurulumu durdurur.
+# $1: mesaj
+fail()
+{
+    echo "Hata: $1" >&2
+    exit 1
+}
+
+# Eksik programların paketlerini bulur ve apt ile kurar.
+install_dependencies()
+{
+    local eksikler=()
+    local cift
+    local cevap
+
+    for cift in "${BAGIMLILIKLAR[@]}"; do
+        if ! command -v "${cift%%:*}" > /dev/null 2>&1; then
+            eksikler+=("${cift#*:}")
+        fi
+    done
+
+    # Flatpak isteğe bağlı: sadece Flatpak uygulamalarını taşımak için gerekir
+    if ! command -v flatpak > /dev/null 2>&1; then
+        read -r -p "Flatpak uygulamalarını da taşımak için flatpak kurulsun mu? [e/H] " cevap
+        if [[ "$cevap" =~ ^([eE]|[eE][vV][eE][tT])$ ]]; then
+            eksikler+=(flatpak)
+        fi
+    fi
+
+    if [ ${#eksikler[@]} -eq 0 ]; then
+        echo "[1/4] Bağımlılıklar zaten kurulu"
+        return
+    fi
+
+    echo "[1/4] Kurulacak paketler: ${eksikler[*]} (yönetici parolası istenebilir)"
+    command -v sudo > /dev/null 2>&1 || fail "sudo bulunamadı, paketleri kurun: apt install ${eksikler[*]}"
+
+    if ! sudo apt-get update; then
+        echo "Uyarı: depo bilgisi güncellenemedi, mevcut bilgiyle devam ediliyor"
+    fi
+    if ! sudo apt-get install -y "${eksikler[@]}"; then
+        fail "Paketler kurulamadı: ${eksikler[*]}"
+    fi
+}
+
+# Betiklere çalıştırma izni verir, örnek ayar dosyasını kopyalar.
+prepare_files()
+{
+    if ! chmod +x "$KAYNAK_DIZINI/tasi.sh" "$KAYNAK_DIZINI/interface/sifre_sor.sh"; then
+        fail "Çalıştırma izni verilemedi: $KAYNAK_DIZINI"
+    fi
+    echo "[2/4] Çalıştırma izinleri verildi"
+
+    if [ -f "$AYAR_DIZINI/tasi.conf" ]; then
+        echo "[3/4] Ayar dosyası zaten var, dokunulmadı: $AYAR_DIZINI/tasi.conf"
+        return
+    fi
+
+    mkdir -p "$AYAR_DIZINI" || fail "Ayar klasörü oluşturulamadı: $AYAR_DIZINI"
+    cp "$KAYNAK_DIZINI/tasi.conf.ornek" "$AYAR_DIZINI/tasi.conf" || fail "Ayar dosyası kopyalanamadı"
+    echo "[3/4] Ayar dosyası oluşturuldu: $AYAR_DIZINI/tasi.conf"
+}
+
+# pardus-tasi komutunu ve uygulama menüsündeki kısayolu ekler.
+add_shortcuts()
+{
+    mkdir -p "$(dirname "$KOMUT_DOSYASI")" "$(dirname "$KISAYOL_DOSYASI")" \
+        || fail "Kısayol klasörleri oluşturulamadı"
+
+    ln -sf "$KAYNAK_DIZINI/tasi.sh" "$KOMUT_DOSYASI" || fail "Komut eklenemedi: $KOMUT_DOSYASI"
+
+    if ! cat > "$KISAYOL_DOSYASI" << EOF
+[Desktop Entry]
+Type=Application
+Name=Pardus Taşı
+Comment=Paketleri ve ayarları yedekleyip Pardus'a taşır
+Exec="$KAYNAK_DIZINI/tasi.sh" --gui
+Icon=drive-harddisk
+Terminal=false
+Categories=Utility;
+EOF
+    then
+        fail "Uygulama menüsü kısayolu yazılamadı: $KISAYOL_DOSYASI"
+    fi
+
+    echo "[4/4] 'pardus-tasi' komutu ve uygulama menüsü kısayolu eklendi"
+
+    # ~/.local/bin PATH'te değilse yeni açılan oturumda eklenir (Debian'ın ~/.profile'ı)
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) echo "Not: 'pardus-tasi' komutu için oturumu kapatıp açın ya da: source ~/.profile" ;;
+    esac
+}
+
+# Kurulumun eklediği komutu, kısayolu ve otomatik yedeklemeyi kaldırır.
+# Yedeklere, ayar dosyasına ve kurulan paketlere dokunmaz.
+uninstall()
+{
+    "$KAYNAK_DIZINI/tasi.sh" --cron-kaldir
+    rm -f "$KOMUT_DOSYASI" "$KISAYOL_DOSYASI" || fail "Kısayollar silinemedi"
+    echo "Pardus Taşı kısayolları kaldırıldı."
+    echo "Yedekler ve ayar dosyası silinmedi: $AYAR_DIZINI"
+}
+
+main()
+{
+    if [ "$(id -u)" -eq 0 ]; then
+        fail "Kurulumu sudo ile çalıştırmayın, gerektiğinde parola sorulur"
+    fi
+
+    case "$1" in
+        --kaldir)
+            uninstall
+            return
+            ;;
+
+        "")
+            ;;
+
+        *)
+            fail "Bilinmeyen seçenek '$1' (Kullanım: ./kurulum.sh [--kaldir])"
+            ;;
+    esac
+
+    if ! command -v apt-get > /dev/null 2>&1; then
+        fail "Bu kurulum betiği apt kullanan sistemler içindir (Pardus, Debian, Ubuntu)"
+    fi
+
+    echo "Pardus Taşı kuruluyor: $KAYNAK_DIZINI"
+    install_dependencies
+    prepare_files
+    add_shortcuts
+
+    echo
+    echo "Kurulum tamamlandı. Başlatmak için:"
+    echo "  pardus-tasi --gui    (grafik arayüz, uygulama menüsünde de var)"
+    echo "  pardus-tasi --tui    (terminal arayüzü)"
+    echo "  pardus-tasi --yardim (komut satırı seçenekleri)"
+}
+
+main "$@"
