@@ -52,9 +52,9 @@ usage()
     İşlemler:
         --yedekle             Yeni yedek alır
         --listele             Alınmış yedekleri listeler
-        --icerik <DOSYA>      Yedeğin içindekileri gösterir
-        --uyumluluk <DOSYA>   Paketlerin Pardus'ta karşılığını kontrol eder
-        --geri-yukle <DOSYA> [--paketler-dahil]
+        --icerik <YEDEK>      Yedeğin içindekileri gösterir
+        --uyumluluk <YEDEK>   Paketlerin Pardus'ta karşılığını kontrol eder
+        --geri-yukle <YEDEK> [--paketler-dahil]
                               Yedeği geri yükler, istenirse paketleri de kurar
         --temizle             Eski yedekleri siler
         --rapor               Yedek ve disk raporu üretir
@@ -64,6 +64,9 @@ usage()
         --bilgi               Dağıtım ve paket yöneticisi bilgisini gösterir
 
         -h, --yardim          Bu yardım metnini gösterir
+
+    <YEDEK>: --listele'deki ID (ilk 3 harfi yeter), en yenisi için "son",
+             ya da yedeğin adı veya dosya yolu
 EOF
 }
 

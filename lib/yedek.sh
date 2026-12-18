@@ -149,12 +149,39 @@ get_backups()
         | sort -t_ -k3 -r
 }
 
-# Alınmış yedekleri boyutlarıyla birlikte listeler.
+# En az kaç hanelik kimliğin yetmesi gerektiği
+KIMLIK_UZUNLUGU=4
+
+# Yedeğin kimliğini yazar: adının SHA-256 özeti.
+# Ad değişmediği sürece kimlik de değişmez, bu yüzden hiçbir yere kaydedilmesi gerekmez.
+# $1: yedeğin adı
+get_backup_id()
+{
+    printf '%s' "$1" | sha256sum | cut -d' ' -f1
+}
+
+# Verilen kimliklerin birbirinden ayrılması için gereken en kısa uzunluğu yazar.
+# En az KIMLIK_UZUNLUGU hane; iki kimliğin başı aynıysa ayrılana kadar uzatılır.
+# $@: kimlikler
+get_id_length()
+{
+    local uzunluk="$KIMLIK_UZUNLUGU"
+
+    while [ -n "$(printf '%s\n' "$@" | cut -c1-"$uzunluk" | sort | uniq -d)" ]; do
+        uzunluk=$((uzunluk + 1))
+    done
+    echo "$uzunluk"
+}
+
+# Alınmış yedekleri kısa kimlikleri ve boyutlarıyla birlikte listeler.
 list_backups()
 {
     local yedekler=()
+    local kimlikler=()
+    local uzunluk
     local yedek
     local boyut
+    local i
 
     mapfile -t yedekler < <(get_backups)
 
@@ -163,26 +190,64 @@ list_backups()
         return
     fi
 
-    printf '%-8s %s\n' "BOYUT" "YEDEK"
     for yedek in "${yedekler[@]}"; do
-        boyut="$(du -h "$YEDEK_DIZINI/$yedek" | cut -f1)"
-        printf '%-8s %s\n' "$boyut" "$yedek"
+        kimlikler+=("$(get_backup_id "$yedek")")
     done
-    echo "Toplam: ${#yedekler[@]} yedek"
+    uzunluk="$(get_id_length "${kimlikler[@]}")"
+
+    printf '%-*s  %-8s %s\n' "$uzunluk" "ID" "BOYUT" "YEDEK"
+    for i in "${!yedekler[@]}"; do
+        boyut="$(du -h "$YEDEK_DIZINI/${yedekler[$i]}" | cut -f1)"
+        printf '%-*s  %-8s %s\n' "$uzunluk" "${kimlikler[$i]:0:$uzunluk}" "$boyut" "${yedekler[$i]}"
+    done
+    echo "Toplam: ${#yedekler[@]} yedek (komutlarda ID, 'son' ya da yedeğin adı kullanılabilir)"
+}
+
+# Kimliği verilen önekle başlayan yedeğin adını yazar.
+# Hiçbiri ya da birden fazlası eşleşirse hata verir.
+# $1: kimlik ya da kimliğin başı
+find_backup_by_id()
+{
+    local onek="$1"
+    local eslesenler=()
+    local yedek
+
+    while IFS= read -r yedek; do
+        if [[ "$(get_backup_id "$yedek")" == "$onek"* ]]; then
+            eslesenler+=("$yedek")
+        fi
+    done < <(get_backups)
+
+    if [ ${#eslesenler[@]} -gt 1 ]; then
+        error_exit "'$onek' birden fazla yedeğe uyuyor, ID'yi daha uzun yazın: ${eslesenler[*]}"
+    elif [ ${#eslesenler[@]} -eq 1 ]; then
+        echo "${eslesenler[0]}"
+    fi
 }
 
 # Verilen yedeği bulur, sağlam olduğunu kontrol eder ve yolunu ARSIV'e yazar.
-# $1: yedeğin adı ya da tam yolu
+# $1: yedeğin kısa kimliği (ID), "son" (en yeni yedek), adı ya da tam yolu
 resolve_backup()
 {
     local dosya="$1"
+    local ad
 
     if [ -z "$dosya" ]; then
-        error_exit "Yedek dosyası belirtilmedi (yedekleri görmek için: $KOMUT_ADI --listele)"
+        error_exit "Yedek belirtilmedi (yedekleri görmek için: $KOMUT_ADI --listele)"
+    elif [ "$dosya" = "son" ]; then
+        ad="$(get_backups | head -n 1)"
+        [ -n "$ad" ] || error_exit "Henüz yedek yok: $YEDEK_DIZINI"
+        ARSIV="$YEDEK_DIZINI/$ad"
     elif [ -f "$dosya" ]; then
         ARSIV="$dosya"
     elif [ -f "$YEDEK_DIZINI/$dosya" ]; then
         ARSIV="$YEDEK_DIZINI/$dosya"
+    elif [[ "$dosya" =~ ^[0-9a-f]+$ ]]; then
+        # find_backup_by_id alt kabukta çalışır: "belirsiz" hatası orada kalmasın diye önce bakılır
+        find_backup_by_id "$dosya" > /dev/null
+        ad="$(find_backup_by_id "$dosya")"
+        [ -n "$ad" ] || error_exit "Bu ID ile yedek bulunamadı: $dosya (yedekler için: $KOMUT_ADI --listele)"
+        ARSIV="$YEDEK_DIZINI/$ad"
     else
         error_exit "Yedek bulunamadı: $dosya"
     fi
