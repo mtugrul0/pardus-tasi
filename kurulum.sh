@@ -8,6 +8,9 @@
 # ============================================================
 
 KAYNAK_DIZINI="$(dirname "$(readlink -f "$0")")"
+# Komut önce herkesin komut yolunda olan /usr/local/bin'e kurulur (sudo ister),
+# olmazsa kullanıcının kendi klasörüne
+SISTEM_KOMUTU="/usr/local/bin/pardus-tasi"
 KOMUT_DOSYASI="$HOME/.local/bin/pardus-tasi"
 KISAYOL_DOSYASI="$HOME/.local/share/applications/pardus-tasi.desktop"
 AYAR_DIZINI="$HOME/.config/pardus-tasi"
@@ -45,11 +48,11 @@ install_dependencies()
     fi
 
     if [ ${#eksikler[@]} -eq 0 ]; then
-        echo "[1/4] Bağımlılıklar zaten kurulu"
+        echo "[1/5] Bağımlılıklar zaten kurulu"
         return
     fi
 
-    echo "[1/4] Kurulacak paketler: ${eksikler[*]} (yönetici parolası istenebilir)"
+    echo "[1/5] Kurulacak paketler: ${eksikler[*]} (yönetici parolası istenebilir)"
     command -v sudo > /dev/null 2>&1 || fail "sudo bulunamadı, paketleri kurun: apt install ${eksikler[*]}"
 
     if ! sudo apt-get update; then
@@ -66,25 +69,46 @@ prepare_files()
     if ! chmod +x "$KAYNAK_DIZINI/tasi.sh" "$KAYNAK_DIZINI/interface/sifre_sor.sh"; then
         fail "Çalıştırma izni verilemedi: $KAYNAK_DIZINI"
     fi
-    echo "[2/4] Çalıştırma izinleri verildi"
+    echo "[2/5] Çalıştırma izinleri verildi"
 
     if [ -f "$AYAR_DIZINI/tasi.conf" ]; then
-        echo "[3/4] Ayar dosyası zaten var, dokunulmadı: $AYAR_DIZINI/tasi.conf"
+        echo "[3/5] Ayar dosyası zaten var, dokunulmadı: $AYAR_DIZINI/tasi.conf"
         return
     fi
 
     mkdir -p "$AYAR_DIZINI" || fail "Ayar klasörü oluşturulamadı: $AYAR_DIZINI"
     cp "$KAYNAK_DIZINI/tasi.conf.ornek" "$AYAR_DIZINI/tasi.conf" || fail "Ayar dosyası kopyalanamadı"
-    echo "[3/4] Ayar dosyası oluşturuldu: $AYAR_DIZINI/tasi.conf"
+    echo "[3/5] Ayar dosyası oluşturuldu: $AYAR_DIZINI/tasi.conf"
 }
 
-# pardus-tasi komutunu ve uygulama menüsündeki kısayolu ekler.
-add_shortcuts()
+# pardus-tasi komutunu ekler.
+# /usr/local/bin zaten komut yolunda olduğu için komut açık terminallerde de hemen çalışır.
+# Oraya yazılamazsa ~/.local/bin kullanılır, o zaman oturumu yeniden açmak gerekir.
+add_command()
 {
-    mkdir -p "$(dirname "$KOMUT_DOSYASI")" "$(dirname "$KISAYOL_DOSYASI")" \
-        || fail "Kısayol klasörleri oluşturulamadı"
+    # Aynı adda bizim olmayan bir dosya varsa üzerine yazılmaz
+    if [ -e "$SISTEM_KOMUTU" ] && [ ! -L "$SISTEM_KOMUTU" ]; then
+        echo "Uyarı: $SISTEM_KOMUTU başka bir programa ait, kullanıcı klasörüne kuruluyor"
+    elif sudo ln -sf "$KAYNAK_DIZINI/tasi.sh" "$SISTEM_KOMUTU"; then
+        echo "[4/5] 'pardus-tasi' komutu eklendi: $SISTEM_KOMUTU"
+        return
+    fi
 
+    mkdir -p "$(dirname "$KOMUT_DOSYASI")" || fail "Klasör oluşturulamadı: $(dirname "$KOMUT_DOSYASI")"
     ln -sf "$KAYNAK_DIZINI/tasi.sh" "$KOMUT_DOSYASI" || fail "Komut eklenemedi: $KOMUT_DOSYASI"
+    echo "[4/5] 'pardus-tasi' komutu eklendi: $KOMUT_DOSYASI"
+
+    # ~/.local/bin PATH'te değilse yeni açılan oturumda eklenir (Debian'ın ~/.profile'ı)
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) echo "Not: 'pardus-tasi' komutu için oturumu kapatıp açın ya da: source ~/.profile" ;;
+    esac
+}
+
+# Uygulama menüsüne Pardus Taşı kısayolunu ekler (tıklayınca grafik arayüz açılır).
+add_shortcut()
+{
+    mkdir -p "$(dirname "$KISAYOL_DOSYASI")" || fail "Klasör oluşturulamadı: $(dirname "$KISAYOL_DOSYASI")"
 
     if ! cat > "$KISAYOL_DOSYASI" << EOF
 [Desktop Entry]
@@ -100,13 +124,7 @@ EOF
         fail "Uygulama menüsü kısayolu yazılamadı: $KISAYOL_DOSYASI"
     fi
 
-    echo "[4/4] 'pardus-tasi' komutu ve uygulama menüsü kısayolu eklendi"
-
-    # ~/.local/bin PATH'te değilse yeni açılan oturumda eklenir (Debian'ın ~/.profile'ı)
-    case ":$PATH:" in
-        *":$HOME/.local/bin:"*) ;;
-        *) echo "Not: 'pardus-tasi' komutu için oturumu kapatıp açın ya da: source ~/.profile" ;;
-    esac
+    echo "[5/5] Uygulama menüsüne 'Pardus Taşı' kısayolu eklendi"
 }
 
 # Kurulumun eklediği komutu, kısayolu ve otomatik yedeklemeyi kaldırır.
@@ -114,6 +132,11 @@ EOF
 uninstall()
 {
     "$KAYNAK_DIZINI/tasi.sh" --cron-kaldir
+
+    # Sadece bizim kurduğumuz bağlantı silinir
+    if [ -L "$SISTEM_KOMUTU" ] && [ "$(readlink -f "$SISTEM_KOMUTU")" = "$KAYNAK_DIZINI/tasi.sh" ]; then
+        sudo rm -f "$SISTEM_KOMUTU" || fail "Silinemedi: $SISTEM_KOMUTU"
+    fi
     rm -f "$KOMUT_DOSYASI" "$KISAYOL_DOSYASI" || fail "Kısayollar silinemedi"
     echo "Pardus Taşı kısayolları kaldırıldı."
     echo "Yedekler ve ayar dosyası silinmedi: $AYAR_DIZINI"
@@ -146,7 +169,8 @@ main()
     echo "Pardus Taşı kuruluyor: $KAYNAK_DIZINI"
     install_dependencies
     prepare_files
-    add_shortcuts
+    add_command
+    add_shortcut
 
     echo
     echo "Kurulum tamamlandı. Başlatmak için:"
