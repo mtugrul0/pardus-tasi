@@ -155,7 +155,7 @@ run_gui()
             "4" "Pardus uyumluluğunu kontrol et" \
             "5" "Yedeği geri yükle" \
             "6" "Rapor oluştur" \
-            "7" "Eski yedekleri temizle" \
+            "7" "Yedek sil" \
             "8" "Otomatik yedekleme (cron)" 2> /dev/null)" || break
 
         case "$secim" in
@@ -185,9 +185,10 @@ run_gui()
                 ;;
 
             7)
-                if zenity --question --title "Temizlik" --width 460 --ok-label "Evet" --cancel-label "Hayır" \
-                    --text "Bu makinenin en yeni $TUTULACAK_YEDEK yedeği dışındakiler silinecek. Devam edilsin mi?" 2> /dev/null; then
-                    gui_run "Temizlik" "Eski yedekler siliniyor..." clean_old_backups
+                yedek="$(gui_select_backup)" || continue
+                if zenity --question --title "Yedek sil" --width 460 --ok-label "Evet" --cancel-label "Hayır" \
+                    --default-cancel --text "$yedek kalıcı olarak silinsin mi?" 2> /dev/null; then
+                    gui_run "Yedek sil" "Yedek siliniyor..." remove_backup "$yedek"
                 fi
                 ;;
 

@@ -56,7 +56,7 @@ usage()
         --uyumluluk <YEDEK>   Paketlerin Pardus'ta karşılığını kontrol eder
         --geri-yukle <YEDEK> [--paketler-dahil]
                               Yedeği geri yükler, istenirse paketleri de kurar
-        --temizle             Eski yedekleri siler
+        --sil <YEDEK>         Seçilen yedeği onay alarak siler
         --rapor               Yedek ve disk raporu üretir
         --cron-ekle <ZAMAN>   Otomatik yedeklemeyi zamanlar: gunluk, haftalik,
                               aylik ya da cron ifadesi, örnek: "0 20 * * 0"
@@ -97,8 +97,8 @@ main()
         show_backup "$2"
             ;;
 
-        --temizle)
-        clean_old_backups
+        --sil)
+        delete_backup "$2"
             ;;
 
         --geri-yukle)

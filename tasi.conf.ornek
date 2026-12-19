@@ -4,7 +4,7 @@
 # Yedeklerin kaydedileceği klasör
 YEDEK_DIZINI="$HOME/Yedekler/pardus-tasi"
 
-# Kaç yedek tutulsun? Daha eskileri --temizle ile silinir.
+# Kaç yedek tutulsun? Daha eskileri her yeni yedekten sonra kendiliğinden silinir.
 TUTULACAK_YEDEK=5
 
 # Log dosyasının yeri

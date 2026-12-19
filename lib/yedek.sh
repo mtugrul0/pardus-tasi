@@ -246,9 +246,9 @@ find_backup_by_id()
     fi
 }
 
-# Verilen yedeği bulur, sağlam olduğunu kontrol eder ve yolunu ARSIV'e yazar.
+# Verilen yedeği bulur ve yolunu ARSIV'e yazar. Arşivin içine bakmaz.
 # $1: yedeğin kısa kimliği (ID), "son" (en yeni yedek), adı ya da tam yolu
-resolve_backup()
+locate_backup()
 {
     local dosya="$1"
     local ad
@@ -272,6 +272,13 @@ resolve_backup()
     else
         error_exit "Yedek bulunamadı: $dosya"
     fi
+}
+
+# Verilen yedeği bulur ve sağlam olduğunu kontrol eder, yolu ARSIV'dedir.
+# $1: locate_backup'taki gibi
+resolve_backup()
+{
+    locate_backup "$1"
 
     if ! tar -tzf "$ARSIV" > /dev/null 2>> "$LOG_DOSYASI"; then
         error_exit "Arşiv bozuk veya okunamıyor: $ARSIV"
@@ -310,6 +317,43 @@ show_backup()
     echo
     echo "İçindeki dosyalar:"
     tar -tzf "$ARSIV" | grep -v '/$' | sed 's|^\./|  |'
+}
+
+# Yedek klasöründeki tek bir yedeği siler, soru sormaz.
+# Listede olmayan bir dosya yanlışlıkla silinmesin diye ad önce listede aranır.
+# $1: yedeğin adı
+remove_backup()
+{
+    if ! get_backups | grep -xF -- "$1" > /dev/null; then
+        error_exit "Yedek klasöründe böyle bir yedek yok: $1"
+    fi
+
+    if ! rm -f "$YEDEK_DIZINI/$1" 2>> "$LOG_DOSYASI"; then
+        error_exit "Yedek silinemedi: $1"
+    fi
+    log_message "BILGI" "Yedek silindi: $1"
+    echo "Yedek silindi: $1"
+}
+
+# Verilen yedeği onay alarak siler. Bozuk arşivler de silinebilir.
+# $1: yedeğin kısa kimliği (ID), "son" ya da adı
+delete_backup()
+{
+    local ad
+
+    locate_backup "$1"
+    ad="$(basename "$ARSIV")"
+
+    # Tam yolla başka bir klasördeki dosya verilmişse silinmez
+    if ! [ "$ARSIV" -ef "$YEDEK_DIZINI/$ad" ]; then
+        error_exit "Sadece yedek klasöründeki yedekler silinebilir: $YEDEK_DIZINI"
+    fi
+
+    if ! ask_confirmation "$ad kalıcı olarak silinsin mi?"; then
+        echo "Silinmedi"
+        return
+    fi
+    remove_backup "$ad"
 }
 
 # Bu makineye ait eski yedekleri siler, en yeni TUTULACAK_YEDEK tanesini bırakır.

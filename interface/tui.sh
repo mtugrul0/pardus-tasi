@@ -125,7 +125,7 @@ run_tui()
             "4" "Pardus uyumluluğunu kontrol et" \
             "5" "Yedeği geri yükle" \
             "6" "Rapor oluştur" \
-            "7" "Eski yedekleri temizle" \
+            "7" "Yedek sil" \
             "8" "Otomatik yedekleme (cron)" 3>&1 1>&2 2>&3)" || break
 
         case "$secim" in
@@ -157,9 +157,10 @@ run_tui()
                 ;;
 
             7)
-                if whiptail --title "Temizlik" --yes-button "Evet" --no-button "Hayır" --yesno \
-                    "Bu makinenin en yeni $TUTULACAK_YEDEK yedeği dışındakiler silinecek. Devam edilsin mi?" 9 70; then
-                    tui_run "Temizlik" clean_old_backups
+                yedek="$(tui_select_backup)" || continue
+                if whiptail --title "Yedek sil" --yes-button "Evet" --no-button "Hayır" --defaultno --yesno \
+                    "$yedek kalıcı olarak silinsin mi?" 9 78; then
+                    tui_run "Yedek sil" remove_backup "$yedek"
                 fi
                 ;;
 

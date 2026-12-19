@@ -22,7 +22,7 @@ olduğunu hatırlamak ve ayarları tek tek geri getirmek zor. Pardus Taşı iki 
 
 - Elle kurulan paketlerin, Flatpak ve snap uygulamalarının listesini; dotfile'ları, dconf masaüstü
   ayarlarını, crontab'ı ve ek depoları tarihli bir `tar.gz` arşivine kaydeder.
-- Belirlenen sayıdan eski yedekleri kendiliğinden siler.
+- Her yeni yedekten sonra belirlenen sayıdan eski yedekleri kendiliğinden siler.
 - Yedekteki paketlerin Pardus'taki karşılığını kontrol eder (`neofetch` → `fastfetch` gibi).
 - Eksik apt paketlerini ve Flatpak uygulamalarını onay alarak kurar, yüzdeyi ve kalan süreyi gösterir.
 - Üzerine yazacağı her dosyanın eski halini saklar.
@@ -97,7 +97,7 @@ pardus-tasi --tui
 | `--icerik <YEDEK>` | Yedeğin içindekileri gösterir |
 | `--uyumluluk <YEDEK>` | Paketlerin Pardus'taki karşılığını raporlar, bir şey kurmaz |
 | `--geri-yukle <YEDEK> [--paketler-dahil]` | Ayarları geri yükler, istenirse eksik paketleri de kurar |
-| `--temizle` | Belirlenen sayıdan eski yedekleri siler |
+| `--sil <YEDEK>` | Seçilen yedeği onay alarak siler |
 | `--rapor` | Yedek ve disk raporu üretir |
 | `--cron-ekle <ZAMAN>` | Otomatik rapor ve yedek ekler: `gunluk`, `haftalik`, `aylik` ya da `"0 20 * * 0"` |
 | `--cron-kaldir` | Otomatik rapor ve yedeği kaldırır |
@@ -162,9 +162,9 @@ açık halde saklanır.
 | 1 | Üç çalışma kipi | Kip seçimi: [tasi.sh:77](tasi.sh#L77) · GUI: [interface/gui.sh:131](interface/gui.sh#L131) · TUI: [interface/tui.sh:111](interface/tui.sh#L111) · CLI: [tasi.sh:88](tasi.sh#L88) |
 | 2 | Cron ile zamanlama | Ekleme: [lib/zamanla.sh:65](lib/zamanla.sh#L65) · Kaldırma: [lib/zamanla.sh:93](lib/zamanla.sh#L93) · Zamanlanan rapor: [lib/rapor.sh:77](lib/rapor.sh#L77) |
 | 3 | Log tutma | `>>` ile tarihli satır: [lib/ortak.sh:19](lib/ortak.sh#L19) · Hatalar `2>>` ile: [lib/yedek.sh:133](lib/yedek.sh#L133) |
-| 4 | Fonksiyonlar | 74 fonksiyon; örnek: [lib/yedek.sh:113](lib/yedek.sh#L113), [lib/geri_yukle.sh:94](lib/geri_yukle.sh#L94), [lib/uyumluluk.sh:21](lib/uyumluluk.sh#L21) |
+| 4 | Fonksiyonlar | 77 fonksiyon; örnek: [lib/yedek.sh:113](lib/yedek.sh#L113), [lib/geri_yukle.sh:94](lib/geri_yukle.sh#L94), [lib/uyumluluk.sh:21](lib/uyumluluk.sh#L21) |
 | 5 | Koşul ve döngüler | `if`: [lib/ortak.sh:42](lib/ortak.sh#L42) · `case`: [lib/dagitim.sh:61](lib/dagitim.sh#L61) · `for`: [lib/yedek.sh:25](lib/yedek.sh#L25) · `while`: [lib/uyumluluk.sh:54](lib/uyumluluk.sh#L54) |
-| 6 | Dizi | `DOTFILES`: [lib/ortak.sh:56](lib/ortak.sh#L56) · Eksik programlar: [lib/ortak.sh:75](lib/ortak.sh#L75) · `mapfile`: [lib/yedek.sh:322](lib/yedek.sh#L322) |
+| 6 | Dizi | `DOTFILES`: [lib/ortak.sh:56](lib/ortak.sh#L56) · Eksik programlar: [lib/ortak.sh:75](lib/ortak.sh#L75) · `mapfile`: [lib/yedek.sh:366](lib/yedek.sh#L366) |
 | 7 | Pipe zinciri | `find \| grep \| sort`: [lib/yedek.sh:147](lib/yedek.sh#L147) · `cat \| grep \| grep \| grep`: [lib/uyumluluk.sh:71](lib/uyumluluk.sh#L71) |
 | 8 | Düzenli ifade | `grep -E`, yedek adı: [lib/yedek.sh:148](lib/yedek.sh#L148) · `sed -E`, adtan tarih: [lib/rapor.sh:68](lib/rapor.sh#L68) · Cron ifadesi: [lib/zamanla.sh:69](lib/zamanla.sh#L69) |
 | 9 | Ayarlar | Ayar dosyası ve ortam değişkeni: [lib/ortak.sh:39](lib/ortak.sh#L39) |
