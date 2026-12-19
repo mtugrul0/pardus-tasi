@@ -115,8 +115,8 @@ pardus-tasi --yedekle
 
 # Arşiv Pardus'ta ~/Yedekler/pardus-tasi klasörüne kopyalandıktan sonra
 pardus-tasi --listele
-pardus-tasi --uyumluluk xxx
-pardus-tasi --geri-yukle xxx --paketler-dahil
+pardus-tasi --uyumluluk <ID>
+pardus-tasi --geri-yukle <ID> --paketler-dahil
 ```
 
 ```
