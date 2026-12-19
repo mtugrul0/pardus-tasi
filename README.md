@@ -145,6 +145,12 @@ Ayar dosyası: `~/.config/pardus-tasi/tasi.conf` (örneği: [tasi.conf.ornek](ta
 | `SSH_DAHIL` | `hayir` | `evet` ise `~/.ssh` de yedeklenir |
 | `DOTFILES` | `(.bashrc .profile .gitconfig)` | Yedeklenecek dosya ve klasörler (örnek dosyada `.config/gtk-3.0` da var) |
 
+Yedeklenecek klasörler `DOTFILES` listesine ev klasörüne göre yazılır. Örneğin `Belgeler` klasörünü de yedeklemek için:
+
+```bash
+DOTFILES=(.bashrc .profile .gitconfig Belgeler)
+```
+
 Ayar dosyasının yeri `AYAR_DOSYASI` ortam değişkeniyle değiştirilebilir. Dosyada yazmayan ayarlar
 aynı adlı ortam değişkeninden okunur. `SSH_DAHIL=evet` yapılırsa arşiv şifrelenmediği için özel anahtarlar
 açık halde saklanır.
