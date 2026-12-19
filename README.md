@@ -72,11 +72,11 @@ Uygulama menüsünden **Pardus Taşı** ya da:
 pardus-tasi --gui
 ```
 
-![Grafik arayüz ana penceresi](ekran-goruntuleri/gui.png)
+![Grafik arayüz ana penceresi](screenshots/gui.png)
 
 Otomatik yedekleme hazır zamanlardan biri seçilerek ya da cron ifadesi yazılarak ayarlanır:
 
-![Otomatik yedekleme penceresi](ekran-goruntuleri/gui-cron.png)
+![Otomatik yedekleme penceresi](screenshots/gui-cron.png)
 
 ### Terminal arayüzü
 
@@ -84,11 +84,11 @@ Otomatik yedekleme hazır zamanlardan biri seçilerek ya da cron ifadesi yazıla
 pardus-tasi --tui
 ```
 
-![Terminal arayüzü ana menüsü](ekran-goruntuleri/tui.png)
+![Terminal arayüzü ana menüsü](screenshots/tui.png)
 
 ### Komut satırı
 
-![Yedeklerin ID'leriyle listelenmesi](ekran-goruntuleri/cli.png)
+![Yedeklerin ID'leriyle listelenmesi](screenshots/cli.png)
 
 | Seçenek | İş |
 |---|---|
@@ -130,7 +130,7 @@ Bulunamayan      : 0
 Raporda Pardus'ta adı değişen, gerekmeyen ve bulunamayan paketler ayrı ayrı listelenir. Aşağıdaki görüntü,
 raporun bütün bölümlerini göstermek için hazırlanmış örnek bir yedekle alındı:
 
-![Uyumluluk raporu](ekran-goruntuleri/uyumluluk.png)
+![Uyumluluk raporu](screenshots/uyumluluk.png)
 
 ## Ayarlar
 
