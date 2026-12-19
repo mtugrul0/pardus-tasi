@@ -173,8 +173,9 @@ get_id_length()
     echo "$uzunluk"
 }
 
-# Alınmış yedekleri kısa kimlikleri ve boyutlarıyla birlikte listeler.
-list_backups()
+# Her yedek için sekmeyle ayrılmış bir satır yazar: kısa kimlik, boyut, ad.
+# Yedek yoksa hiçbir şey yazmaz. Üç arayüz de yedek listesini buradan alır.
+get_backup_rows()
 {
     local yedekler=()
     local kimlikler=()
@@ -184,23 +185,43 @@ list_backups()
     local i
 
     mapfile -t yedekler < <(get_backups)
-
-    if [ ${#yedekler[@]} -eq 0 ]; then
-        echo "Henüz yedek yok: $YEDEK_DIZINI"
-        return
-    fi
+    [ ${#yedekler[@]} -gt 0 ] || return 0
 
     for yedek in "${yedekler[@]}"; do
         kimlikler+=("$(get_backup_id "$yedek")")
     done
     uzunluk="$(get_id_length "${kimlikler[@]}")"
 
-    printf '%-*s  %-8s %s\n' "$uzunluk" "ID" "BOYUT" "YEDEK"
     for i in "${!yedekler[@]}"; do
         boyut="$(du -h "$YEDEK_DIZINI/${yedekler[$i]}" | cut -f1)"
-        printf '%-*s  %-8s %s\n' "$uzunluk" "${kimlikler[$i]:0:$uzunluk}" "$boyut" "${yedekler[$i]}"
+        printf '%s\t%s\t%s\n' "${kimlikler[$i]:0:$uzunluk}" "$boyut" "${yedekler[$i]}"
     done
-    echo "Toplam: ${#yedekler[@]} yedek (komutlarda ID, 'son' ya da yedeğin adı kullanılabilir)"
+}
+
+# Alınmış yedekleri kısa kimlikleri ve boyutlarıyla birlikte listeler.
+list_backups()
+{
+    local satirlar=()
+    local satir
+    local kimlik
+    local boyut
+    local yedek
+
+    mapfile -t satirlar < <(get_backup_rows)
+
+    if [ ${#satirlar[@]} -eq 0 ]; then
+        echo "Henüz yedek yok: $YEDEK_DIZINI"
+        return
+    fi
+
+    # Bütün kimlikler aynı uzunlukta, sütun genişliği ilkinden alınır
+    kimlik="${satirlar[0]%%$'\t'*}"
+    printf '%-*s  %-8s %s\n' "${#kimlik}" "ID" "BOYUT" "YEDEK"
+    for satir in "${satirlar[@]}"; do
+        IFS=$'\t' read -r kimlik boyut yedek <<< "$satir"
+        printf '%s  %-8s %s\n' "$kimlik" "$boyut" "$yedek"
+    done
+    echo "Toplam: ${#satirlar[@]} yedek (komutlarda ID, 'son' ya da yedeğin adı kullanılabilir)"
 }
 
 # Kimliği verilen önekle başlayan yedeğin adını yazar.

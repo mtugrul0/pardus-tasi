@@ -4,7 +4,7 @@
 # İşi yapan kod lib/ altındadır, burası sadece onları çağırır.
 # ============================================================
 
-GUI_BASLIK="$ARAC_ADI $SURUM"
+GUI_BASLIK="$ARAC_ADI"
 
 # Bir dosyanın içeriğini kaydırılabilir bir pencerede gösterir.
 # $1: pencere başlığı
@@ -42,26 +42,27 @@ gui_run()
 # Yedeklerden birini seçtirir ve adını yazar. Yedek yoksa ya da vazgeçilirse 1 döner.
 gui_select_backup()
 {
-    local yedekler=()
     local satirlar=()
+    local kimlik
+    local boyut
     local yedek
     local secim
 
-    mapfile -t yedekler < <(get_backups)
-    if [ ${#yedekler[@]} -eq 0 ]; then
+    # Her satır üç sütun: kimlik, boyut, yedeğin adı
+    while IFS=$'\t' read -r kimlik boyut yedek; do
+        satirlar+=("$kimlik" "$boyut" "$yedek")
+    done < <(get_backup_rows)
+
+    if [ ${#satirlar[@]} -eq 0 ]; then
         zenity --info --title "$GUI_BASLIK" --width 380 \
             --text "Henüz yedek yok. Önce 'Yedek al' ile bir yedek oluşturun." 2> /dev/null
         return 1
     fi
 
-    # Her satır iki sütun: yedeğin adı ve boyutu
-    for yedek in "${yedekler[@]}"; do
-        satirlar+=("$yedek" "$(du -h "$YEDEK_DIZINI/$yedek" | cut -f1)")
-    done
-
+    # --print-column 3: seçilen satırın kimliği değil adı döner
     secim="$(zenity --list --title "$GUI_BASLIK" --text "Bir yedek seçin:" \
-        --column "Yedek" --column "Boyut" --ok-label "Seç" --cancel-label "Geri" \
-        --width 640 --height 400 "${satirlar[@]}" 2> /dev/null)" || return 1
+        --column "ID" --column "Boyut" --column "Yedek" --print-column 3 --ok-label "Seç" --cancel-label "Geri" \
+        --width 700 --height 400 "${satirlar[@]}" 2> /dev/null)" || return 1
 
     [ -n "$secim" ] || return 1
     echo "$secim"

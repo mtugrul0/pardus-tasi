@@ -4,7 +4,7 @@
 # İşi yapan kod lib/ altındadır, burası sadece onları çağırır.
 # ============================================================
 
-TUI_BASLIK="$ARAC_ADI $SURUM"
+TUI_BASLIK="$ARAC_ADI"
 
 # Verilen komutu çalıştırır ve çıktısını kaydırılabilir bir pencerede gösterir.
 # Komut alt kabukta çalışır: hata olursa error_exit sadece onu kapatır, menü açık kalır.
@@ -27,23 +27,27 @@ tui_run()
 # Yedeklerden birini seçtirir ve adını yazar. Yedek yoksa ya da vazgeçilirse 1 döner.
 tui_select_backup()
 {
-    local yedekler=()
     local secenekler=()
+    local kimlik
+    local boyut
     local yedek
+    local secim
 
-    mapfile -t yedekler < <(get_backups)
-    if [ ${#yedekler[@]} -eq 0 ]; then
+    # whiptail menüsü "etiket açıklama" çiftleri ister: kimlik ile boyut ve ad
+    while IFS=$'\t' read -r kimlik boyut yedek; do
+        secenekler+=("$kimlik" "$(printf '%-6s %s' "$boyut" "$yedek")")
+    done < <(get_backup_rows)
+
+    if [ ${#secenekler[@]} -eq 0 ]; then
         whiptail --title "$TUI_BASLIK" --ok-button "Tamam" --msgbox "Henüz yedek yok. Önce 'Yedek al' ile bir yedek oluşturun." 8 60
         return 1
     fi
 
-    # whiptail menüsü "etiket açıklama" çiftleri ister: yedeğin adı ve boyutu
-    for yedek in "${yedekler[@]}"; do
-        secenekler+=("$yedek" "$(du -h "$YEDEK_DIZINI/$yedek" | cut -f1)")
-    done
+    secim="$(whiptail --title "$TUI_BASLIK" --ok-button "Seç" --cancel-button "Geri" \
+        --menu "Bir yedek seçin:" 20 84 10 "${secenekler[@]}" 3>&1 1>&2 2>&3)" || return 1
 
-    whiptail --title "$TUI_BASLIK" --ok-button "Seç" --cancel-button "Geri" \
-        --menu "Bir yedek seçin:" 20 78 10 "${secenekler[@]}" 3>&1 1>&2 2>&3
+    # Seçim kimlik olarak gelir, geri kalan kod yedeğin adını kullanır
+    find_backup_by_id "$secim"
 }
 
 # Seçilen yedeği geri yükler. Paket kurulumu sudo parolası ve onay istediği için

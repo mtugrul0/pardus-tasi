@@ -153,16 +153,16 @@ açık halde saklanır.
 
 | No | Özellik | Nerede? |
 |---|---|---|
-| 1 | Üç çalışma kipi | Kip seçimi: [tasi.sh:77](tasi.sh#L77) · GUI: [interface/gui.sh:130](interface/gui.sh#L130) · TUI: [interface/tui.sh:107](interface/tui.sh#L107) · CLI: [tasi.sh:88](tasi.sh#L88) |
+| 1 | Üç çalışma kipi | Kip seçimi: [tasi.sh:77](tasi.sh#L77) · GUI: [interface/gui.sh:131](interface/gui.sh#L131) · TUI: [interface/tui.sh:111](interface/tui.sh#L111) · CLI: [tasi.sh:88](tasi.sh#L88) |
 | 2 | Cron ile zamanlama | Ekleme: [lib/zamanla.sh:65](lib/zamanla.sh#L65) · Kaldırma: [lib/zamanla.sh:93](lib/zamanla.sh#L93) · Zamanlanan rapor: [lib/rapor.sh:77](lib/rapor.sh#L77) |
 | 3 | Log tutma | `>>` ile tarihli satır: [lib/ortak.sh:19](lib/ortak.sh#L19) · Hatalar `2>>` ile: [lib/yedek.sh:133](lib/yedek.sh#L133) |
-| 4 | Fonksiyonlar | 73 fonksiyon; örnek: [lib/yedek.sh:113](lib/yedek.sh#L113), [lib/geri_yukle.sh:94](lib/geri_yukle.sh#L94), [lib/uyumluluk.sh:21](lib/uyumluluk.sh#L21) |
+| 4 | Fonksiyonlar | 74 fonksiyon; örnek: [lib/yedek.sh:113](lib/yedek.sh#L113), [lib/geri_yukle.sh:94](lib/geri_yukle.sh#L94), [lib/uyumluluk.sh:21](lib/uyumluluk.sh#L21) |
 | 5 | Koşul ve döngüler | `if`: [lib/ortak.sh:42](lib/ortak.sh#L42) · `case`: [lib/dagitim.sh:61](lib/dagitim.sh#L61) · `for`: [lib/yedek.sh:25](lib/yedek.sh#L25) · `while`: [lib/uyumluluk.sh:54](lib/uyumluluk.sh#L54) |
-| 6 | Dizi | `DOTFILES`: [lib/ortak.sh:56](lib/ortak.sh#L56) · Eksik programlar: [lib/ortak.sh:75](lib/ortak.sh#L75) · `mapfile`: [lib/yedek.sh:301](lib/yedek.sh#L301) |
+| 6 | Dizi | `DOTFILES`: [lib/ortak.sh:56](lib/ortak.sh#L56) · Eksik programlar: [lib/ortak.sh:75](lib/ortak.sh#L75) · `mapfile`: [lib/yedek.sh:322](lib/yedek.sh#L322) |
 | 7 | Pipe zinciri | `find \| grep \| sort`: [lib/yedek.sh:147](lib/yedek.sh#L147) · `cat \| grep \| grep \| grep`: [lib/uyumluluk.sh:71](lib/uyumluluk.sh#L71) |
 | 8 | Düzenli ifade | `grep -E`, yedek adı: [lib/yedek.sh:148](lib/yedek.sh#L148) · `sed -E`, adtan tarih: [lib/rapor.sh:68](lib/rapor.sh#L68) · Cron ifadesi: [lib/zamanla.sh:69](lib/zamanla.sh#L69) |
 | 9 | Ayarlar | Ayar dosyası ve ortam değişkeni: [lib/ortak.sh:39](lib/ortak.sh#L39) |
-| 10 | Hata kontrolü | Eksik bağımlılık: [lib/ortak.sh:68](lib/ortak.sh#L68) · Yetkisiz çalıştırma: [lib/geri_yukle.sh:101](lib/geri_yukle.sh#L101), [lib/paket_kur.sh:171](lib/paket_kur.sh#L171) · Hatalı girdi: [tasi.sh:133](tasi.sh#L133), [lib/yedek.sh:230](lib/yedek.sh#L230) · Çıkış kodu: [lib/paket_kur.sh:117](lib/paket_kur.sh#L117) |
+| 10 | Hata kontrolü | Eksik bağımlılık: [lib/ortak.sh:68](lib/ortak.sh#L68) · Yetkisiz çalıştırma: [lib/geri_yukle.sh:101](lib/geri_yukle.sh#L101), [lib/paket_kur.sh:171](lib/paket_kur.sh#L171) · Hatalı girdi: [tasi.sh:133](tasi.sh#L133), [lib/yedek.sh:251](lib/yedek.sh#L251) · Çıkış kodu: [lib/paket_kur.sh:117](lib/paket_kur.sh#L117) |
 
 ## Proje yapısı
 

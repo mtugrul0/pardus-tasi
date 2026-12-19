@@ -8,7 +8,7 @@
 
 # Sabitler:
 ARAC_ADI="Pardus Taşı"
-SURUM="v0.1"
+SURUM="v1.0"
 KOMUT_ADI="pardus-tasi"   # kurulum.sh bu adla komut oluşturur
 
 # Scriptlerin diskteki gerçek klasörü. Cron betiği başka bir klasörden
