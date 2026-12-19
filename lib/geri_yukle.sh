@@ -3,6 +3,36 @@
 # lib/geri_yukle.sh - Yedekten geri yükleme işlemleri
 # ============================================================
 
+# Masaüstü oturumu açılırken okunan dosyalar. Bunlardaki bir hata girişi engeller.
+GIRIS_DOSYALARI=(.profile .xprofile .xsessionrc)
+
+# Dosya masaüstü girişinde okunan dosyalardan biri mi?
+# $1: dosyanın ev klasörüne göre yolu
+is_login_file()
+{
+    local dosya
+
+    for dosya in "${GIRIS_DOSYALARI[@]}"; do
+        [ "$1" = "$dosya" ] && return 0
+    done
+    return 1
+}
+
+# Giriş dosyasının bu sistemde hatasız okunduğunu dener.
+# Masaüstü bu dosyaları bash ile değil sh ile okur. sh, olmayan bir dosya
+# yüklenmek istenince (örnek: . "$HOME/.local/bin/env") hemen kapanır ve giriş
+# ekranına geri dönülür. Bu yüzden dosya burada da sh ile denenir.
+# -e: hata veren her komutta durur, giriş betikleri de böyle çalışabilir.
+# $1: denenecek dosya
+check_login_file()
+{
+    local sonuc
+
+    # shellcheck disable=SC2016 # $1 bu kabukta değil, açılan sh'ta açılmalı
+    sonuc="$(timeout 10 sh -e -c '. "$1" > /dev/null; echo SAGLAM' sh "$1" < /dev/null 2>> "$LOG_DOSYASI")"
+    [ "$sonuc" = "SAGLAM" ]
+}
+
 # Yedekteki dotfile'ları ev dizinine geri yazar.
 # Üzerine yazılacak dosyaların eski hali önce ayrı bir klasöre kopyalanır.
 # $1: yedeğin açıldığı klasör
@@ -11,10 +41,30 @@ restore_dotfiles()
     local kaynak="$1/dotfiles"
     local eski="$ONCEKI_DIZIN"
     local dosya
+    local dosyalar=()
+    local oncekiler=()
+    local sonrakiler=()
     local yuklenen=0
     local saklanan=0
 
-    while IFS= read -r dosya; do
+    # Giriş dosyaları diğer dotfile'ları kullanabilir, o yüzden en son denenip yüklenir
+    mapfile -t dosyalar < <(find "$kaynak" -type f -printf '%P\n' 2> /dev/null)
+    for dosya in "${dosyalar[@]}"; do
+        if is_login_file "$dosya"; then
+            sonrakiler+=("$dosya")
+        else
+            oncekiler+=("$dosya")
+        fi
+    done
+
+    for dosya in "${oncekiler[@]}" "${sonrakiler[@]}"; do
+        if is_login_file "$dosya" && ! check_login_file "$kaynak/$dosya"; then
+            log_message "UYARI" "Bu sistemde hata veriyor, geri yüklenmedi: ~/$dosya"
+            echo "Uyarı: ~/$dosya geri yüklenmedi, bu sistemde hata veriyor ve masaüstüne girişi engelleyebilir"
+            echo "       Sebebi: $LOG_DOSYASI"
+            continue
+        fi
+
         if [ -e "$HOME/$dosya" ]; then
             mkdir -p "$eski"
             if ! (cd "$HOME" && cp -a --parents "$dosya" "$eski/") 2>> "$LOG_DOSYASI"; then
@@ -29,7 +79,7 @@ restore_dotfiles()
         else
             log_message "UYARI" "Geri yüklenemedi: ~/$dosya"
         fi
-    done < <(find "$kaynak" -type f -printf '%P\n' 2> /dev/null)
+    done
 
     log_message "BILGI" "$yuklenen dotfile geri yüklendi, $saklanan eski dosya saklandı"
     echo "$yuklenen dotfile geri yüklendi"
