@@ -7,7 +7,7 @@ BLM0365 Linux Araçları ve Kabuk Programlama dersi dönem projesi, modül 3.3 (
 
 ## Tanıtım videosu
 
-Tanıtım videosu için [tıkla](https://example.com/).
+Tanıtım videosu için [tıkla](https://youtu.be/NhBu_JM6VWY).
 
 ## Neden?
 
@@ -173,18 +173,28 @@ açık halde saklanır.
 ## Proje yapısı
 
 ```
-tasi.sh              Giriş noktası, parametreleri okur
-kurulum.sh           Kurulum, güncelleme ve kaldırma
-lib/ortak.sh         Log, hata, ayar dosyası, bağımlılık kontrolü
-lib/dagitim.sh       Dağıtım tespiti ve paket listeleri
-lib/yedek.sh         Yedek alma, listeleme, eski yedekleri silme
-lib/geri_yukle.sh    Dotfile, masaüstü ayarı ve crontab geri yükleme
-lib/uyumluluk.sh     Paketlerin Pardus karşılığı
-lib/paket_kur.sh     apt ve Flatpak kurulumu, ilerleme gösterimi
-lib/rapor.sh         Yedek ve disk raporu
-lib/zamanla.sh       Cron görevleri
-interface/           Grafik (gui.sh) ve terminal (tui.sh) arayüzleri
-data/esleme.txt      Pardus'ta adı farklı olan paketler
+pardus-tasi/
+├── tasi.sh                Giriş noktası, parametreleri okur
+├── kurulum.sh             Kurulum, güncelleme ve kaldırma
+├── tasi.conf.ornek        Örnek ayar dosyası
+├── lib/
+│   ├── ortak.sh           Log, hata, ayar dosyası, bağımlılık kontrolü
+│   ├── dagitim.sh         Dağıtım tespiti ve paket listeleri
+│   ├── yedek.sh           Yedek alma, listeleme ve silme
+│   ├── geri_yukle.sh      Dotfile, masaüstü ayarı ve crontab geri yükleme
+│   ├── uyumluluk.sh       Paketlerin Pardus karşılığı
+│   ├── paket_kur.sh       apt ve Flatpak kurulumu, ilerleme gösterimi
+│   ├── rapor.sh           Yedek ve disk raporu
+│   └── zamanla.sh         Cron görevleri
+├── interface/
+│   ├── gui.sh             Grafik arayüz (zenity)
+│   ├── tui.sh             Terminal arayüzü (whiptail)
+│   └── sifre_sor.sh       Grafik arayüzde parola penceresi
+├── data/
+│   └── esleme.txt         Pardus'ta adı farklı olan paketler
+├── screenshots/           README'deki ekran görüntüleri
+├── README.md
+└── LICENSE.md
 ```
 
 Üç kip de `lib/` altındaki aynı fonksiyonları çağırır, arayüz dosyalarında iş yapan kod yoktur.
